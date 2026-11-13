@@ -1,25 +1,32 @@
 # Estado del proyecto — 13-nov-2026
 
-## ✅ Completado y probado
-- CV analizado (`CV_Jaume_Tuset_2026.pdf`) → perfil estructurado (`src/lib/profile.ts`, `src/lib/profile-analysis.ts`, página /perfil).
-- 8 adaptadores de fuentes. **Probadas con datos reales hoy:** Remotive, Jobicy, Himalayas, Remote OK, Arbeitnow (≈355 ofertas recibidas → 121 válidas tras filtros).
-- Motor de compatibilidad 0-100 (35/20/20/15/10) con justificación, topes por requisitos imprescindibles y exclusiones (competidores de señalización, carretillero, logística, idiomas no dominados, remotos solo-EE. UU.).
-- Clasificación presencial/remoto/híbrido, objetivo A vs B, 6 categorías, compatibilidad horaria real.
-- Deduplicación entre fuentes por huella.
-- Build de producción sin errores (Next.js 16, TypeScript estricto).
+Producción: https://job-radar-360.vercel.app (Vercel, equipo `jaume-developer`) · Supabase `job-radar-360` (Frankfurt, ref `kptvigcrjdnglwkytfjx`).
 
-## ✅ Implementado, PENDIENTE de probar (necesita Supabase/Vercel)
-- Esquema PostgreSQL con RLS, índices, historial, ejecuciones, candidaturas, notificaciones, push.
-- Pipeline diario: bloqueo de concurrencia, reintentos por fuente, actualización, detección de cambios/cierres/republicaciones, registro de errores.
-- Programación 15:00 Europe/Madrid (pg_cron) + reintentos + watchdog.
-- Dashboard, paneles presencial/remoto/híbrido/complementario, filtros combinables, ficha, candidaturas (kanban), salarios, historial, configuración, notificaciones, alta manual, login, PWA.
-- Email (Resend) y push (Web Push, claves VAPID ya generadas en `.env.local`).
+## ✅ Completado y probado en producción
+- Esquema Supabase (0001–0003) con RLS, Vault (`app_url`, `cron_secret`) y 4 tareas pg_cron (15:00 Madrid + reintentos).
+- Usuario propietario creado, registro público desactivado, perfil/preferencias/competencias cargados (`scripts/bootstrap.mts`).
+- Búsqueda real contra la BD: 355 recibidas → 121 guardadas; repetición sin duplicados ni falsos cambios en el historial.
+- Endpoint del cron en Vercel con `force=1`: ejecución completa en ~31 s (estado ok).
+- pg_net → app con el secreto de Vault: 200 y salto correcto fuera de las 15:00.
+- Sin sesión: `/` → login, `/api/run`, `/api/cron/daily` y `/api/documentos/*` → 401.
+- Login, dashboard, panel remoto (95 ofertas) sin errores de consola.
+- Página **Fuentes**: guardar configuración; lector RSS probado con un feed público real (25 entradas).
+- **Documentos** en Perfil: subida a bucket privado, apertura con URL firmada de 60 s, URL pública directa rechazada, borrado (archivo + fila).
+- Clasificación: puestos no técnicos con etiquetas engañosas ("Transport Planner") pasan a categoría 6 con tope 59.
+
+## ⏳ Pendiente de verificar
+- Primera ejecución automática de las 15:00 (13-nov) — ver tabla `runs` / Historial.
+- Avisos push en el móvil (activar desde Configuración) e instalación como PWA.
+- Ofertas presenciales y de hostelería: dependen de las claves de Adzuna/Jooble/InfoJobs.
 
 ## ⛔ Bloqueado por el propietario
-1. Crear Supabase + Vercel + repo GitHub privado (docs/DESPLIEGUE.md).
-2. Claves gratuitas Adzuna / Jooble / InfoJobs → **imprescindibles para ofertas presenciales en Valencia/Alicante** (las APIs sin clave solo dan remoto).
-3. (Opcional) Resend para email.
+- Claves gratuitas: Adzuna (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`), Jooble (`JOOBLE_API_KEY`), InfoJobs (`INFOJOBS_CLIENT_ID`, `INFOJOBS_CLIENT_SECRET`).
+- Opcional: Resend (`RESEND_API_KEY`) para avisos por email.
+- Recomendado: activar 2FA en Vercel y Supabase.
 
-## Pendiente tras desbloquear
-- Aplicar migraciones, bootstrap, desplegar, ejecutar manual + `force=1`, verificar ejecución automática del día siguiente, probar en móvil.
-- Afinar pesos con las primeras ofertas presenciales reales.
+## Cómo añadir una clave
+1. Pégala en `.env.local`.
+2. Súbela a Vercel sin pasar por formularios: `vercel env add NOMBRE production --sensitive` (el valor por la entrada estándar) y `vercel deploy --prod`.
+
+## Fuentes sin API (alta manual)
+LinkedIn, Indeed, Job Today, Tecnoempleo, LABORA, Empléate/SEPE, Welcome to the Jungle: se abren desde *Fuentes* y la oferta se pega en *Añadir oferta manual*. No se rastrean.
