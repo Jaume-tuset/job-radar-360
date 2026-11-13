@@ -11,10 +11,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 
-const dbUrl = process.env.DATABASE_URL;
+const dbUrl = process.env.DATABASE_URL?.replace("[YOUR-PASSWORD]", encodeURIComponent(process.env.DB_PASSWORD ?? ""));
 const appUrl = process.env.APP_URL?.replace(/\/$/, "");
 const cronSecret = process.env.CRON_SECRET;
-if (!dbUrl) throw new Error("Falta DATABASE_URL en .env.local");
+if (!dbUrl || /:@/.test(dbUrl)) throw new Error("Falta DATABASE_URL o DB_PASSWORD en .env.local");
 if (!appUrl || !cronSecret) throw new Error("Faltan APP_URL o CRON_SECRET en .env.local");
 
 const client = new pg.Client({ connectionString: dbUrl, ssl: { rejectUnauthorized: false } });

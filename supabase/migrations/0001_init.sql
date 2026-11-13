@@ -73,6 +73,10 @@ create table companies (
   created_at timestamptz not null default now()
 );
 
+-- array_to_string es STABLE; las columnas generadas exigen funciones IMMUTABLE.
+create or replace function public.tech_text(arr text[]) returns text
+language sql immutable parallel safe set search_path = '' as $$ select coalesce(pg_catalog.array_to_string(arr, ' '), '') $$;
+
 create table offers (
   id uuid primary key default gen_random_uuid(),
   short_id text generated always as (upper(substr(replace(id::text, '-', ''), 1, 8))) stored,
@@ -133,7 +137,7 @@ create table offers (
   missed_runs smallint not null default 0,
   times_republished smallint not null default 0,
   search_text tsvector generated always as (
-    to_tsvector('spanish', coalesce(title, '') || ' ' || coalesce(company_name, '') || ' ' || coalesce(city, '') || ' ' || array_to_string(technologies, ' '))
+    to_tsvector('spanish'::regconfig, coalesce(title, '') || ' ' || coalesce(company_name, '') || ' ' || coalesce(city, '') || ' ' || public.tech_text(technologies))
   ) stored,
   unique (source_id, external_id)
 );

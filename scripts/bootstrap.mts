@@ -32,9 +32,9 @@ must(await sb.from("profile_skills").upsert(Object.entries(SKILLS).map(([skill, 
 must(await sb.from("profile_experience").delete().eq("user_id", owner.id));
 must(
   await sb.from("profile_experience").insert([
-    { user_id: owner.id, company: "Metálicas Julio García, S.L.", role: "Desarrollador web", start_date: "2025-07-01", highlights: PROFILE_ANALYSIS.experience[0].points },
-    { user_id: owner.id, company: "Cartonajes Bernabeu", role: "Operario de litografía", start_date: "2025-05-01", end_date: "2025-06-30", is_tech: false },
-    { user_id: owner.id, company: "Sanganxa – La Caja de Pensar", role: "Desarrollador web", start_date: "2024-04-01", end_date: "2025-02-28", highlights: PROFILE_ANALYSIS.experience[2].points },
+    { user_id: owner.id, company: "Metálicas Julio García, S.L.", role: "Desarrollador web", start_date: "2025-07-01", end_date: null, is_tech: true, highlights: PROFILE_ANALYSIS.experience[0].points },
+    { user_id: owner.id, company: "Cartonajes Bernabeu", role: "Operario de litografía", start_date: "2025-05-01", end_date: "2025-06-30", is_tech: false, highlights: [] as string[] },
+    { user_id: owner.id, company: "Sanganxa – La Caja de Pensar", role: "Desarrollador web", start_date: "2024-04-01", end_date: "2025-02-28", is_tech: true, highlights: PROFILE_ANALYSIS.experience[2].points },
   ]),
 );
 console.log(`OK: propietario ${email} (${owner.id}) inicializado.`);
