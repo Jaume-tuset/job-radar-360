@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { FilterBar } from "@/components/FilterBar";
+import { OfferList } from "@/components/OfferList";
+import { Empty, PageHeader } from "@/components/ui";
+import { PANELS, fetchOffers, type Filters, type Panel } from "@/lib/queries";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function OffersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const f: Filters = Object.fromEntries(Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]).filter(([, v]) => v !== "" && v != null));
+  const panel = (f.panel && f.panel in PANELS ? f.panel : "todas") as Panel;
+  delete f.panel;
+  const sb = await supabaseServer();
+  const { offers, count } = await fetchOffers(sb, panel, f);
+  const p = PANELS[panel];
+  return (
+    <>
+      <PageHeader title={panel === "todas" ? "Ofertas" : `Panel ${p.label.toLowerCase()}`} desc={p.desc}>
+        <Link href="/ofertas/nueva" className="btn">
+          + Añadir oferta manual
+        </Link>
+      </PageHeader>
+      <div className="mb-3 flex gap-1 overflow-x-auto">
+        {(Object.keys(PANELS) as Panel[]).map((k) => (
+          <Link key={k} href={`/ofertas?panel=${k}`} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${k === panel ? "bg-panel-2 text-fg" : "text-muted hover:text-fg"}`}>
+            {PANELS[k].label}
+          </Link>
+        ))}
+      </div>
+      <FilterBar panel={panel} f={f} count={count} />
+      {panel === "complementario" && (
+        <p className="mb-3 text-xs text-muted">
+          Separado del cambio de empleo. Ingreso potencial calculado con ~40 h/mes reales (tardes laborables; jueves desde 18:30; fines de semana ocupados). Objetivo: 600 €/mes brutos.
+        </p>
+      )}
+      {offers.length ? <OfferList offers={offers} panel={panel} /> : <Empty title="Sin resultados">Prueba a quitar filtros o ejecuta una búsqueda desde el dashboard.</Empty>}
+      {count > offers.length && <p className="mt-3 text-center text-xs text-muted">Mostrando {offers.length} de {count}. Afina los filtros para ver el resto.</p>}
+    </>
+  );
+}

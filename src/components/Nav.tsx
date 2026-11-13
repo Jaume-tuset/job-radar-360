@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+
+const ITEMS = [
+  { href: "/", label: "Dashboard", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
+  { href: "/ofertas?panel=presencial", label: "Presencial", icon: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" },
+  { href: "/ofertas?panel=remoto", label: "Remoto", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
+  { href: "/ofertas?panel=hibrido", label: "Híbrido", icon: "M4 20V9l8-5 8 5v11M9 20v-6h6v6" },
+  { href: "/ofertas?panel=complementario", label: "Complementario", icon: "M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3" },
+  { href: "/candidaturas", label: "Candidaturas", icon: "M9 5h6M9 3h6v4H9zM5 5h2v16h10V5h2" },
+  { href: "/salarios", label: "Salarios", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
+  { href: "/historial", label: "Historial", icon: "M12 7v5l3 2M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" },
+  { href: "/perfil", label: "Perfil", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" },
+  { href: "/configuracion", label: "Configuración", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" },
+];
+const MOBILE = ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=complementario", "/candidaturas"];
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+function useIsActive() {
+  const path = usePathname();
+  const panel = useSearchParams().get("panel");
+  return (href: string) => {
+    const [p, q] = href.split("?");
+    if (q) return path === p && `panel=${panel}` === q;
+    return p === "/" ? path === "/" : path.startsWith(p);
+  };
+}
+
+export function SideNav() {
+  const isActive = useIsActive();
+  return (
+    <nav className="flex flex-col gap-0.5">
+      {ITEMS.map((i) => (
+        <Link
+          key={i.href}
+          href={i.href}
+          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${isActive(i.href) ? "bg-panel-2 text-fg" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
+        >
+          <Icon d={i.icon} />
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function BottomNav() {
+  const isActive = useIsActive();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {ITEMS.filter((i) => MOBILE.includes(i.href)).map((i) => (
+        <Link key={i.href} href={i.href} className={`flex flex-col items-center gap-0.5 py-2 text-[10px] ${isActive(i.href) ? "text-accent" : "text-muted"}`}>
+          <Icon d={i.icon} />
+          {i.label === "Complementario" ? "Extra" : i.label === "Candidaturas" ? "Candid." : i.label}
+        </Link>
+      ))}
+      <details className="relative">
+        <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[10px] text-muted">
+          <Icon d="M4 6h16M4 12h16M4 18h16" />
+          Más
+        </summary>
+        <div className="absolute bottom-full right-1 mb-2 w-48 rounded-xl border border-line bg-panel p-1 shadow-2xl">
+          {ITEMS.filter((i) => !MOBILE.includes(i.href)).map((i) => (
+            <Link key={i.href} href={i.href} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-panel-2 hover:text-fg">
+              <Icon d={i.icon} />
+              {i.label}
+            </Link>
+          ))}
+        </div>
+      </details>
+    </nav>
+  );
+}

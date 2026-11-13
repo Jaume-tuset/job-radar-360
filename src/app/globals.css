@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
+@theme {
+  --color-bg: #0b0d12;
+  --color-panel: #12151c;
+  --color-panel-2: #171b24;
+  --color-line: #232836;
+  --color-line-2: #2e3445;
+  --color-fg: #e7e9ee;
+  --color-muted: #8b93a7;
+  --color-faint: #5d6478;
+  --color-accent: #7c9cff;
+  --color-accent-2: #5b7cf0;
+  --color-good: #3ecf8e;
+  --color-warn: #f2b84b;
+  --color-bad: #f0616d;
+  --color-info: #57c7e3;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-panel;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-2 bg-panel-2 px-3 py-1.5 text-sm font-medium text-fg transition hover:border-accent/60 hover:bg-line disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-2 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-accent disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line-2 bg-bg px-3 py-2 text-sm text-fg placeholder:text-faint outline-none focus:border-accent;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-md border border-line-2 bg-panel-2 px-1.5 py-0.5 text-[11px] font-medium text-muted;
+  }
+  .kpi-num {
+    @apply text-2xl font-semibold tabular-nums tracking-tight;
+  }
+  .table-head {
+    @apply text-left text-[11px] font-medium uppercase tracking-wider text-faint;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #262b38;
+  border-radius: 8px;
 }
