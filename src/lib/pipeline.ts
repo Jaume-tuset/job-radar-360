@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { collect } from "./collect";
 import { norm } from "./geo";
 import { notifyRun } from "./notify";
-import { DEFAULT_PREFERENCES } from "./profile";
+import { DEFAULT_PREFERENCES, mergePreferences } from "./profile";
 import { supabaseAdmin } from "./supabase/admin";
 import { env } from "./env";
 import type { NormalizedOffer, Preferences } from "./types";
@@ -39,7 +39,7 @@ export async function ownerContext(sb: SupabaseClient): Promise<{ userId: string
   let prefs = DEFAULT_PREFERENCES;
   if (user) {
     const { data: p } = await sb.from("preferences").select("data").eq("user_id", user.id).maybeSingle();
-    if (p?.data) prefs = { ...DEFAULT_PREFERENCES, ...(p.data as Partial<Preferences>), notify: { ...DEFAULT_PREFERENCES.notify, ...((p.data as Partial<Preferences>).notify ?? {}) } };
+    if (p?.data) prefs = mergePreferences(p.data as Partial<Preferences>);
   }
   return { userId: user?.id ?? null, email, prefs };
 }

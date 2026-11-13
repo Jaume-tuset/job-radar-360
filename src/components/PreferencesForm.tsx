@@ -33,7 +33,7 @@ function Check({ name, value, checked, label }: { name: string; value?: string; 
   );
 }
 
-export function PreferencesForm({ prefs, sources }: { prefs: Preferences; sources: { id: string; name: string; configured: boolean; terms: string }[] }) {
+export function PreferencesForm({ prefs }: { prefs: Preferences }) {
   const [state, action, pending] = useActionState(savePreferences, null);
   return (
     <form action={action} className="space-y-5">
@@ -65,22 +65,7 @@ export function PreferencesForm({ prefs, sources }: { prefs: Preferences; source
         </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="mb-1 text-sm font-semibold">Fuentes de búsqueda</h2>
-        <p className="mb-3 text-xs text-muted">Solo APIs oficiales o autorizadas. Las que necesitan clave se activan al añadir la variable de entorno en Vercel.</p>
-        <div className="grid gap-2 md:grid-cols-2">
-          {sources.map((s) => (
-            <label key={s.id} className="flex items-start gap-2 rounded-lg border border-line p-3 text-sm">
-              <input type="checkbox" name="sourcesEnabled" value={s.id} defaultChecked={prefs.sourcesEnabled.includes(s.id)} className="mt-1 accent-[#5b7cf0]" />
-              <span>
-                <span className="font-medium">{s.name}</span>{" "}
-                {s.configured ? <span className="text-xs text-good">configurada</span> : <span className="text-xs text-warn">falta clave</span>}
-                <span className="block text-xs text-muted">{s.terms}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
+      <p className="text-sm text-muted">Las fuentes, países para remoto y términos de búsqueda se configuran en <a href="/fuentes" className="text-accent underline">Fuentes</a>.</p>
 
       <section className="card p-5 text-sm text-muted">
         <h2 className="mb-1 text-sm font-semibold text-fg">Horarios y frecuencia</h2>

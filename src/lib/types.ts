@@ -82,6 +82,13 @@ export interface NormalizedOffer extends RawOffer {
   score: ScoreBreakdown;
 }
 
+export interface CustomFeed {
+  id: string;
+  name: string;
+  url: string;
+  enabled: boolean;
+}
+
 export interface Preferences {
   maxDistanceKm: number;
   minSalaryAnnual: number; // objetivo A
@@ -93,6 +100,17 @@ export interface Preferences {
   excludedCompanies: string[];
   excludedKeywords: string[];
   sourcesEnabled: string[];
+  /** Regiones aceptadas en ofertas remotas: "spain" | "europe" | "worldwide" o nombres de país libres ("portugal"). */
+  remoteRegions: string[];
+  /** Búsquedas técnicas adicionales para las fuentes con clave (Adzuna, Jooble, InfoJobs). */
+  searchTerms: string[];
+  /** Buscar también empleos no técnicos (hostelería, comercio…) cerca de casa. */
+  includeNonTech: boolean;
+  nonTechTerms: string[];
+  /** Localidades donde buscar presencial/híbrido (además del radio desde Xàtiva). */
+  localPlaces: string[];
+  /** Fuentes RSS/Atom añadidas por el usuario (feeds públicos de portales o empresas). */
+  customFeeds: CustomFeed[];
   minScoreToStore: number;
   notify: {
     dailySummary: boolean;

@@ -1,4 +1,5 @@
-import { exclusionReason } from "./classify";
+import { NON_TECH_LOCAL, exclusionReason } from "./classify";
+import { norm } from "./geo";
 import { normalizeAndScore } from "./scoring";
 import { SOURCES, isConfigured } from "./sources";
 import type { NormalizedOffer, Preferences } from "./types";
@@ -20,7 +21,7 @@ export interface CollectResult {
 
 /** Descarga de todas las fuentes activas + normalización + filtros duros + deduplicación entre fuentes. */
 export async function collect(prefs: Preferences): Promise<CollectResult> {
-  const enabled = SOURCES.filter((s) => prefs.sourcesEnabled.includes(s.id));
+  const enabled = SOURCES.filter((s) => (s.id === "rss" ? prefs.customFeeds.some((f) => f.enabled) : prefs.sourcesEnabled.includes(s.id)));
   const rejected: Record<string, number> = {};
   const bump = (r: string) => {
     const key = r.replace(/\(.*\)/, "").replace(/\d+ km/, "N km").trim();
@@ -33,7 +34,7 @@ export async function collect(prefs: Preferences): Promise<CollectResult> {
       if (!isConfigured(s)) return { sourceId: s.id, status: "skipped", fetched: 0, kept: 0, ms: 0, error: `Falta configurar ${s.env.join(", ")}`, offers: [] };
       const t0 = Date.now();
       try {
-        const raw = await s.fetch();
+        const raw = await s.fetch(prefs);
         const kept: NormalizedOffer[] = [];
         for (const r of raw) {
           if (!r.url || !r.title) {
@@ -58,7 +59,13 @@ export async function collect(prefs: Preferences): Promise<CollectResult> {
             bump(`Categoría desactivada (${offer.category})`);
             continue;
           }
-          if (offer.score.total < prefs.minScoreToStore) {
+          // Empleos no técnicos de cercanía: se guardan si los has activado aunque puntúen bajo (tope 59 y horario marcado).
+          const localNonTech = offer.category === "otros" && NON_TECH_LOCAL.test(norm(offer.title));
+          if (localNonTech && !prefs.includeNonTech) {
+            bump("No técnico desactivado");
+            continue;
+          }
+          if (offer.score.total < prefs.minScoreToStore && !(localNonTech && offer.score.total >= 30)) {
             bump(`Compatibilidad < ${prefs.minScoreToStore}`);
             continue;
           }

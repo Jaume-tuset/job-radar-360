@@ -1,4 +1,5 @@
 import {
+  NON_TECH_LOCAL,
   detectCategory,
   detectExperience,
   detectLanguages,
@@ -61,8 +62,8 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   const distanceKm = lat != null && lon != null && (o.country == null || /espa|spain|^es$/i.test(o.country)) ? roadDistanceFromHome(lat, lon) : null;
 
   if (modality === "remoto") {
-    const eligible = remoteEligibleFromSpain(o);
-    if (eligible === false) return { offer: null, rejected: `Remoto restringido a ${o.remoteRegion}` };
+    const eligible = remoteEligibleFromSpain(o, prefs.remoteRegions);
+    if (eligible === false) return { offer: null, rejected: `Remoto fuera de tus regiones (${o.remoteRegion})` };
   }
   // Bolsas de empleo remoto que en realidad publican un híbrido/presencial sin ubicación en España.
   if (modality !== "remoto" && o.sourceRemote === true && distanceKm == null) {
@@ -84,7 +85,12 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   // ── Técnica (35)
   let tech: number;
   const titleTechs = extractTechs(o.title);
-  if (technologies.length === 0) {
+  const localNonTech = category === "otros" && NON_TECH_LOCAL.test(norm(o.title));
+  if (localNonTech) {
+    // Hostelería, comercio, administración…: no se evalúa el perfil técnico; puntuación neutra y tope 59 más abajo.
+    tech = 18;
+    reasons.push({ area: "Técnica", text: "Empleo no técnico (hostelería/comercio/administración): no requiere tu perfil de desarrollo; puntuación neutra." });
+  } else if (technologies.length === 0) {
     tech = category === "otros" ? 4 : 16;
     reasons.push({ area: "Técnica", text: "No se detectan tecnologías concretas: puntuación neutra, revisar descripción." });
   } else {
@@ -170,7 +176,7 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   // ── Ubicación (10)
   let geo: number;
   if (modality === "remoto") {
-    const elig = remoteEligibleFromSpain(o);
+    const elig = remoteEligibleFromSpain(o, prefs.remoteRegions);
     geo = elig === true ? 10 : 7;
     reasons.push({ area: "Ubicación", text: elig ? `Remoto desde España (${o.remoteRegion ?? "sin restricción"}).` : "Remoto; restricción geográfica no verificada." });
   } else if (distanceKm == null) {
@@ -196,6 +202,9 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   if (category === "otros" && total > 59) {
     total = 59;
     reasons.push({ area: "Global", text: "Tope 59: puesto fuera de tu especialidad técnica (categoría 6, no prioritaria)." });
+  }
+  if (localNonTech && sf.fit === "no") {
+    reasons.push({ area: "Horario", text: "Atención: el horario choca con tu jornada o tus fines de semana de reparto." });
   }
   const score: ScoreBreakdown = {
     tech: Math.round(tech),

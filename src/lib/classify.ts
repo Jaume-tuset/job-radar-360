@@ -82,12 +82,23 @@ export function detectModality(o: RawOffer): { modality: Modality; hybridDaysOns
 }
 
 /** ¿El remoto admite candidatos residentes en España? null = no se puede saber. */
-export function remoteEligibleFromSpain(o: RawOffer): boolean | null {
+const REGION_PATTERNS: Record<string, RegExp> = {
+  spain: /spain|espana|\bes\b/,
+  europe: /europe|europa|\beu\b|emea|\bcet\b|\bcest\b|\butc\s?\+?[012]\b|\bgmt\b/,
+  worldwide: /worldwide|anywhere|global|remote ?- ?any|international/,
+};
+
+/** ¿Se puede trabajar en remoto desde España según las regiones aceptadas por el usuario? null = no consta. */
+export function remoteEligibleFromSpain(o: RawOffer, regions: string[] = ["spain", "europe", "worldwide"]): boolean | null {
   const head = norm(`${o.title} ${o.description.slice(0, 1500)}`);
   if (/\bu\.?s\.?\s?based|\bus only\b|\busa only\b|\bus residents\b|must (be|reside) (located |based )?in the (us|united states|uk)\b|united states only|canada only|\bw-?2\b/.test(head)) return false;
   const r = norm(o.remoteRegion ?? "");
   if (!r) return null;
-  if (/spain|espana|europe|europa|\beu\b|emea|worldwide|anywhere|global|cet|\butc\s?\+?[01]\b|portugal.*spain/.test(r)) return true;
+  for (const reg of regions) {
+    const key = norm(reg);
+    const re = REGION_PATTERNS[key];
+    if (re ? re.test(r) : key.length >= 3 && r.includes(key)) return true;
+  }
   return false;
 }
 
@@ -102,20 +113,26 @@ export function detectTrack(o: RawOffer): Track {
 
 /** Roles no técnicos que comparten palabras con los técnicos ("Business Development", "Account Executive"...). */
 export const NON_TECH_ROLE =
-  /sales|account (executive|manager)|business development|\bsdr\b|\bbdr\b|copywriter|\bwriter\b|redactor|content creator|accounting|people operations|\bhr\b|developer relations|customer service|customer support|recruit|talent acquisition|nutrition|influencer|affiliate|ai trainer|annotation|transcription|market analyst|customer success manager|marketing manager|product marketing|comercial|teleoperador|call center/;
+  /sales|account (executive|manager)|business development|\bsdr\b|\bbdr\b|copywriter|\bwriter\b|redactor|content creator|accounting|people operations|\bhr\b|developer relations|customer service|customer support|recruit|talent acquisition|nutrition|influencer|affiliate|ai trainer|annotation|transcription|market analyst|customer success manager|marketing manager|product marketing|comercial|teleoperador|call center|compliance analyst|brand protection|\bplanner\b|lawyer|abogad|paralegal/;
+
+/** Empleos no técnicos de cercanía (objetivo B / categoría 6). */
+export const NON_TECH_LOCAL = /camarer|cocinero|ayudante de cocina|hosteleri|\bbarra\b|friegaplatos|dependient|reponedor|cajer|recepcionista|auxiliar administrativ|administrativ|atencion al publico|\bmonitor(a|es)?\b|socorrista|limpieza|azafat|promotor|vendedor|teleoperador/;
 
 export function detectCategory(o: RawOffer, techs: string[], track: Track): Category {
-  const t = norm(`${o.title} ${o.tags.join(" ")}`);
-  if (/technical support|soporte tecnico|it support|support engineer|application support/.test(norm(o.title))) return "sistemas_soporte";
-  if (NON_TECH_ROLE.test(norm(o.title))) return "otros";
+  const title = norm(o.title);
+  // Las etiquetas de las bolsas remotas son ruidosas ("engineer", "technical", "customer support" en puestos que no lo son):
+  // se usan solo si además hay tecnologías reales en la oferta.
+  const t = techs.length >= 1 ? norm(`${o.title} ${o.tags.join(" ")}`) : title;
+  if (/technical support|soporte tecnico|it support|support engineer|application support|helpdesk|help desk/.test(title)) return "sistemas_soporte";
+  if (NON_TECH_ROLE.test(title) || NON_TECH_LOCAL.test(title)) return "otros";
   if (/odoo|\berp\b|\bsap\b|navision|dynamics|consultor funcional|migracion de datos|integracion|automatiza|data analyst|analista de datos|dba|base(s)? de datos/.test(t)) return "erp_datos";
-  if (/soporte|support|helpdesk|help desk|tecnico informatic|it technician|sistemas|sysadmin|system admin|redes|network|\bqa\b|tester|testing|microinformatic/.test(t)) return "sistemas_soporte";
-  if (/e-?commerce|ecommerce|tienda online|seo|sem\b|marketing digital|content manager|community|analytics|cro\b|shopify|prestashop|woocommerce/.test(t)) return "ecommerce_marketing";
-  if (NON_TECH_ROLE.test(norm(o.title))) return "otros";
-  if (/developer|desarrollador|programad|engineer|ingenier|full.?stack|front.?end|back.?end|\bweb\b|wordpress|php|laravel|react|node|software|\bapps?\b|webmaster/.test(t) || techs.length >= 3) {
-    return track === "complementario" ? "complementario_digital" : "desarrollo";
-  }
-  return track === "complementario" ? "complementario_digital" : "otros";
+  if (/soporte|support|tecnico informatic|it technician|sistemas|sysadmin|system admin|redes|network|\bqa\b|tester|testing|microinformatic/.test(t)) return "sistemas_soporte";
+  if (/e-?commerce|ecommerce|tienda online|\bseo\b|\bsem\b|marketing digital|content manager|community manager|shopify|prestashop|woocommerce/.test(t)) return "ecommerce_marketing";
+  const devTitle = /developer|desarrollador|programad|full.?stack|front.?end|back.?end|\bweb\b|wordpress|php|laravel|react|node|software|\bapps?\b|webmaster|devops|programmer/.test(title);
+  // "Engineer/Ingeniero" a secas (Compliance Engineer, ingeniero civil…) solo cuenta con tecnologías reales.
+  const genericEng = /engineer|ingenier/.test(title) && techs.length >= 2;
+  if (devTitle || genericEng || techs.length >= 3) return track === "complementario" ? "complementario_digital" : "desarrollo";
+  return "otros";
 }
 
 export function detectExperience(o: RawOffer): { years: number | null; seniority: "junior" | "mid" | "senior" | "lead" | null } {

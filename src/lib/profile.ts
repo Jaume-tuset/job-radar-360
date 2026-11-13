@@ -77,7 +77,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   languages: ["español", "inglés"],
   excludedCompanies: ["metálicas julio garcía", "jg señalización"],
   excludedKeywords: ["carretiller", "señalización vial", "señalética"],
-  sourcesEnabled: ["remotive", "jobicy", "himalayas", "remoteok", "arbeitnow", "adzuna", "jooble", "infojobs", "manual"],
+  sourcesEnabled: ["remotive", "jobicy", "himalayas", "remoteok", "arbeitnow", "adzuna", "jooble", "infojobs", "rss", "manual"],
+  remoteRegions: ["spain", "europe", "worldwide"],
+  searchTerms: [],
+  includeNonTech: true,
+  nonTechTerms: ["camarero", "ayudante de cocina", "dependiente", "recepcionista", "auxiliar administrativo"],
+  localPlaces: ["Xàtiva", "Valencia", "Alicante"],
+  customFeeds: [],
   minScoreToStore: 45,
   notify: {
     dailySummary: true,
@@ -103,3 +109,9 @@ export const AVAILABILITY = {
   /** Horas extra/mes realistas para objetivo B (≈ 4 tardes × 2,5 h × 4,3 semanas). */
   realisticExtraHoursMonth: 40,
 };
+
+/** Fusiona preferencias guardadas con los valores por defecto (campos nuevos incluidos). */
+export function mergePreferences(stored: Partial<Preferences> | null | undefined): Preferences {
+  const s = stored ?? {};
+  return { ...DEFAULT_PREFERENCES, ...s, notify: { ...DEFAULT_PREFERENCES.notify, ...(s.notify ?? {}) } };
+}

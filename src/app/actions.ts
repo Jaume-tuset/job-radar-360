@@ -6,7 +6,7 @@ import { z } from "zod";
 import { exclusionReason } from "@/lib/classify";
 import { env } from "@/lib/env";
 import { ownerContext, toRow } from "@/lib/pipeline";
-import { DEFAULT_PREFERENCES } from "@/lib/profile";
+import { mergePreferences } from "@/lib/profile";
 import { normalizeAndScore } from "@/lib/scoring";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUser, supabaseServer } from "@/lib/supabase/server";
@@ -159,8 +159,9 @@ export async function savePreferences(_: unknown, form: FormData) {
   if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(" · ") };
   const list = (s: string) => s.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   const all = form.getAll.bind(form);
+  const { data: cur } = await sb.from("preferences").select("data").eq("user_id", user.id).maybeSingle();
   const prefs: Preferences = {
-    ...DEFAULT_PREFERENCES,
+    ...mergePreferences(cur?.data as Partial<Preferences> | null),
     maxDistanceKm: parsed.data.maxDistanceKm,
     minSalaryAnnual: parsed.data.minSalaryAnnual,
     minMonthlyExtra: parsed.data.minMonthlyExtra,
@@ -172,7 +173,6 @@ export async function savePreferences(_: unknown, form: FormData) {
     languages: list(parsed.data.languages),
     modalities: all("modalities").map(String) as Preferences["modalities"],
     categories: all("categories").map(String) as Preferences["categories"],
-    sourcesEnabled: all("sourcesEnabled").map(String),
     notify: {
       dailySummary: form.has("n_dailySummary"),
       newOffers: form.has("n_newOffers"),

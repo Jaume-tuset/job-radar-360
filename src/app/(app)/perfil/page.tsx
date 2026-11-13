@@ -1,4 +1,6 @@
+import { DocumentsPanel, type DocRow } from "@/components/Documents";
 import { PageHeader } from "@/components/ui";
+import { requireUser } from "@/lib/supabase/server";
 import { PROFILE_ANALYSIS as P } from "@/lib/profile-analysis";
 import { AVAILABILITY, SKILLS, devExperienceYears } from "@/lib/profile";
 
@@ -13,12 +15,17 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export default function Profile() {
+export const dynamic = "force-dynamic";
+
+export default async function Profile() {
+  const { sb, user } = await requireUser();
+  const { data: docs } = await sb.from("documents").select("id, kind, title, file_name, size_bytes, is_primary, created_at, notes").order("created_at", { ascending: false });
   const byLevel = (l: string) => Object.entries(SKILLS).filter(([, v]) => v === l).map(([k]) => k);
   return (
     <>
       <PageHeader title="Perfil profesional" desc={`${P.headline} Referencia permanente del motor de compatibilidad (~${devExperienceYears()} años de desarrollo).`} />
       <div className="grid gap-4 lg:grid-cols-2">
+        <DocumentsPanel userId={user.id} docs={(docs ?? []) as DocRow[]} />
         <div className="card p-5 lg:col-span-2">
           <h2 className="mb-3 text-sm font-semibold">Competencias (nivel usado para puntuar)</h2>
           <div className="grid gap-4 md:grid-cols-3">

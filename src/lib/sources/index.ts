@@ -1,5 +1,5 @@
 import { parseSalaryText } from "../salary";
-import type { RawOffer } from "../types";
+import type { Preferences, RawOffer } from "../types";
 import { QUERIES_EN, QUERIES_ES, fetchJson, isoOrNull, stripHtml } from "./http";
 
 export interface SourceAdapter {
@@ -8,9 +8,13 @@ export interface SourceAdapter {
   kind: "api" | "manual";
   /** Variables de entorno necesarias (vacío = sin clave). */
   env: string[];
-  /** Condiciones de uso relevantes, mostradas en Configuración. */
+  /** Condiciones de uso relevantes, mostradas en Fuentes. */
   terms: string;
-  fetch(): Promise<RawOffer[]>;
+  /** Qué cubre: remoto tecnológico, local España… */
+  scope: string;
+  /** Dónde pedir la clave gratuita (si hace falta). */
+  signupUrl?: string;
+  fetch(prefs: Preferences): Promise<RawOffer[]>;
 }
 
 const base = (p: Partial<RawOffer> & Pick<RawOffer, "sourceId" | "externalId" | "title" | "url">): RawOffer => ({
@@ -45,6 +49,7 @@ const remotive: SourceAdapter = {
   name: "Remotive",
   kind: "api",
   env: [],
+  scope: "Remoto internacional (desarrollo y soporte)",
   terms: "Máx. 4 llamadas/día. Uso personal, enlazar siempre a Remotive. Ofertas con 24 h de retraso.",
   async fetch() {
     type R = { jobs: { id: number; url: string; title: string; company_name: string; category: string; tags: string[]; job_type: string; publication_date: string; candidate_required_location: string; salary: string; description: string }[] };
@@ -81,6 +86,7 @@ const jobicy: SourceAdapter = {
   name: "Jobicy",
   kind: "api",
   env: [],
+  scope: "Remoto España/Europa",
   terms: "Citar Jobicy con enlace directo; el botón de candidatura debe ir a la URL original.",
   async fetch() {
     type J = { jobs?: { id: number; url: string; jobTitle: string; companyName: string; jobIndustry: string[]; jobType: string[]; jobGeo: string; jobLevel: string; jobExcerpt: string; jobDescription?: string; pubDate: string; annualSalaryMin?: number; annualSalaryMax?: number; salaryCurrency?: string }[] };
@@ -118,6 +124,7 @@ const himalayas: SourceAdapter = {
   name: "Himalayas",
   kind: "api",
   env: [],
+  scope: "Remoto abierto a residentes en España",
   terms: "API pública de búsqueda (20 resultados/página). Enlazar a la oferta original.",
   async fetch() {
     type H = { jobs: { title: string; excerpt: string; description?: string; companyName: string; employmentType: string; minSalary: number | null; maxSalary: number | null; salaryPeriod: string | null; currency: string | null; seniority: string[]; locationRestrictions: string[]; categories: string[]; pubDate: number; applicationLink: string; guid: string }[] };
@@ -156,6 +163,7 @@ const remoteok: SourceAdapter = {
   name: "Remote OK",
   kind: "api",
   env: [],
+  scope: "Remoto internacional",
   terms: "Mencionar Remote OK y enlazar a su URL (sin nofollow).",
   async fetch() {
     type O = { id?: string; position?: string; company?: string; tags?: string[]; location?: string; url?: string; salary_min?: number; salary_max?: number; description?: string; date?: string }[];
@@ -188,6 +196,7 @@ const arbeitnow: SourceAdapter = {
   name: "Arbeitnow",
   kind: "api",
   env: [],
+  scope: "Remoto (empresas alemanas)",
   terms: "API gratuita. Mayoría de ofertas en Alemania: solo se conservan las remotas sin alemán obligatorio.",
   async fetch() {
     type A = { data: { slug: string; company_name: string; title: string; description: string; remote: boolean; url: string; tags: string[]; job_types: string[]; location: string; created_at: number }[] };
@@ -224,16 +233,15 @@ const adzuna: SourceAdapter = {
   name: "Adzuna España",
   kind: "api",
   env: ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"],
+  scope: "España: presencial, híbrido y remoto (incluye hostelería y comercio)",
+  signupUrl: "https://developer.adzuna.com/signup",
   terms: "Plan gratuito con límite diario. Agrega InfoJobs/Indeed y otros. salary_is_predicted=1 → salario ESTIMADO por Adzuna.",
-  async fetch() {
+  async fetch(prefs) {
     const id = process.env.ADZUNA_APP_ID!;
     const key = process.env.ADZUNA_APP_KEY!;
     type Z = { results: { id: string; title: string; description: string; created: string; redirect_url: string; company?: { display_name?: string }; location?: { display_name?: string; area?: string[] }; latitude?: number; longitude?: number; salary_min?: number; salary_max?: number; salary_is_predicted?: string; contract_time?: string; contract_type?: string; category?: { label?: string } }[] };
     const out: RawOffer[] = [];
-    const searches: [string, string][] = [];
-    for (const q of QUERIES_ES) searches.push([q, "Valencia"]);
-    for (const q of ["desarrollador web", "programador", "wordpress", "técnico informático", "odoo"]) searches.push([q, "Alicante"]);
-    for (const q of ["desarrollador web remoto", "wordpress teletrabajo", "programador teletrabajo", "freelance wordpress", "soporte técnico remoto"]) searches.push([q, ""]);
+    const searches = localSearches(prefs);
     for (const [what, where] of searches) {
       const u = new URL("https://api.adzuna.com/v1/api/jobs/es/search/1");
       u.searchParams.set("app_id", id);
@@ -285,18 +293,14 @@ const jooble: SourceAdapter = {
   name: "Jooble",
   kind: "api",
   env: ["JOOBLE_API_KEY"],
+  scope: "España: presencial y remoto, muchos portales (incluye hostelería)",
+  signupUrl: "https://es.jooble.org/api/about",
   terms: "Clave gratuita bajo solicitud. Agregador (incluye portales españoles).",
-  async fetch() {
+  async fetch(prefs) {
     const key = process.env.JOOBLE_API_KEY!;
     type J = { jobs: { id: number | string; title: string; location: string; snippet: string; salary: string; type: string; link: string; company: string; updated: string }[] };
     const out: RawOffer[] = [];
-    const searches: [string, string][] = [
-      ...QUERIES_ES.slice(0, 8).map((q) => [q, "Valencia"] as [string, string]),
-      ["desarrollador web", "Alicante"],
-      ["programador", "Xàtiva"],
-      ["teletrabajo desarrollador web", ""],
-      ["freelance wordpress", ""],
-    ];
+    const searches = localSearches(prefs, 30);
     for (const [keywords, location] of searches) {
       const j = await fetchJson<J>(`https://jooble.org/api/${key}`, {
         method: "POST",
@@ -332,12 +336,15 @@ const infojobs: SourceAdapter = {
   name: "InfoJobs",
   kind: "api",
   env: ["INFOJOBS_CLIENT_ID", "INFOJOBS_CLIENT_SECRET"],
+  scope: "España: Valencia y Alicante (todas las categorías)",
+  signupUrl: "https://developer.infojobs.net/",
   terms: "API oficial (developer.infojobs.net). Requiere registrar una app; autenticación Basic.",
-  async fetch() {
+  async fetch(prefs) {
     const auth = Buffer.from(`${process.env.INFOJOBS_CLIENT_ID}:${process.env.INFOJOBS_CLIENT_SECRET}`).toString("base64");
     type I = { items: { id: string; title: string; province?: { value: string }; city?: string; link: string; category?: { value: string }; subcategory?: { value: string }; contractType?: { value: string }; salaryMin?: { value: string }; salaryMax?: { value: string }; salaryPeriod?: { value: string }; experienceMin?: { value: string }; workDay?: { value: string }; teleworking?: { value: string }; requirementMin?: string; published?: string; author?: { name: string } }[] };
     const out: RawOffer[] = [];
-    for (const q of QUERIES_ES) {
+    const terms = [...new Set([...QUERIES_ES, ...prefs.searchTerms, ...(prefs.includeNonTech ? prefs.nonTechTerms : [])])];
+    for (const q of terms) {
       for (const province of ["valencia-valencia", "alicante"]) {
         const u = `https://api.infojobs.net/api/9/offer?q=${encodeURIComponent(q)}&province=${province}&maxResults=50&sinceDate=_7_DAYS`;
         const j = await fetchJson<I>(u, { headers: { Authorization: `Basic ${auth}` } }).catch(() => ({ items: [] }) as I);
@@ -374,7 +381,58 @@ const infojobs: SourceAdapter = {
   },
 };
 
-export const SOURCES: SourceAdapter[] = [adzuna, infojobs, jooble, remotive, jobicy, himalayas, remoteok, arbeitnow];
+/** Búsquedas [qué, dónde] para fuentes locales: técnicas en cada localidad, no técnicas (si se activan) y remotas en España. */
+function localSearches(prefs: Preferences, max = 45): [string, string][] {
+  const places = prefs.localPlaces.length ? prefs.localPlaces : ["Valencia"];
+  const tech = [...new Set([...QUERIES_ES, ...prefs.searchTerms])];
+  const out: [string, string][] = [];
+  for (const q of tech) out.push([q, places[0]]);
+  for (const p of places.slice(1)) for (const q of ["desarrollador web", "programador", "wordpress", "técnico informático", ...prefs.searchTerms]) out.push([q, p]);
+  if (prefs.includeNonTech) for (const p of places) for (const q of prefs.nonTechTerms) out.push([q, p]);
+  for (const q of ["desarrollador web teletrabajo", "wordpress teletrabajo", "freelance wordpress", "soporte técnico remoto"]) out.push([q, ""]);
+  return [...new Map(out.map((x) => [x.join("|").toLowerCase(), x])).values()].slice(0, max);
+}
+
+/** Feeds RSS/Atom públicos que añade el usuario (portales o páginas de empleo de empresas que publican feed). */
+const rss: SourceAdapter = {
+  id: "rss",
+  name: "Feeds RSS personalizados",
+  kind: "api",
+  env: [],
+  scope: "Lo que tú añadas (feeds públicos)",
+  terms: "Solo feeds RSS/Atom públicos publicados por el propio sitio. No se rastrean páginas web.",
+  async fetch(prefs) {
+    const out: RawOffer[] = [];
+    for (const f of prefs.customFeeds.filter((x) => x.enabled)) {
+      const items = await fetchFeed(f.url).catch(() => []);
+      for (const it of items) out.push(base({ sourceId: "rss", externalId: `${f.id}:${it.id}`, title: it.title, url: it.link, description: it.description, publishedAt: it.date, company: f.name, tags: [f.name] }));
+    }
+    return dedupeById(out);
+  },
+};
+
+export interface FeedItem { id: string; title: string; link: string; description: string; date: string | null }
+
+/** Lector mínimo de RSS 2.0 / Atom sin dependencias. */
+export async function fetchFeed(url: string): Promise<FeedItem[]> {
+  const res = await fetch(url, { headers: { "User-Agent": "JobRadar360/1.0 (uso personal)", Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const xml = (await res.text()).slice(0, 3_000_000);
+  const tag = (block: string, name: string) => {
+    const m = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`, "i"));
+    return m ? m[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
+  };
+  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) ?? [];
+  if (!blocks.length && !/<(rss|feed)[\s>]/i.test(xml)) throw new Error("No es un feed RSS/Atom");
+  return blocks.slice(0, 200).map((b) => {
+    const atomLink = b.match(/<link[^>]*href="([^"]+)"/i)?.[1];
+    const link = (tag(b, "link") || atomLink || "").replace(/&amp;/g, "&");
+    const title = stripHtml(tag(b, "title"));
+    return { id: tag(b, "guid") || tag(b, "id") || link, title, link, description: stripHtml(tag(b, "description") || tag(b, "summary") || tag(b, "content")), date: isoOrNull(tag(b, "pubDate") || tag(b, "updated") || tag(b, "published")) };
+  }).filter((x) => x.title && /^https?:\/\//.test(x.link));
+}
+
+export const SOURCES: SourceAdapter[] = [adzuna, infojobs, jooble, remotive, jobicy, himalayas, remoteok, arbeitnow, rss];
 
 export function isConfigured(s: SourceAdapter): boolean {
   return s.env.every((k) => !!process.env[k]);
