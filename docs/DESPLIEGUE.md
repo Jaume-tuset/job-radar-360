@@ -12,14 +12,14 @@ Tiempo estimado: 25-35 min. Coste: 0 € (planes gratuitos).
    - **InfoJobs**: developer.infojobs.net → crear aplicación → `client_id` y `client_secret`.
    - **Resend** (email): resend.com → API key. Sin dominio propio, `onboarding@resend.dev` solo envía al email de tu cuenta Resend (suficiente para uso personal).
 
-## 2. Base de datos (Supabase → SQL Editor)
-1. Ejecuta `supabase/migrations/0001_init.sql`.
-2. Guarda los secretos para el cron:
-   ```sql
-   select vault.create_secret('https://TU-APP.vercel.app', 'app_url');
-   select vault.create_secret('VALOR_DE_CRON_SECRET', 'cron_secret');
+## 2. Base de datos
+1. Rellena en `.env.local` las claves de Supabase y `DATABASE_URL` (*Connect → Session pooler*, puerto 5432, con la contraseña de la BD).
+2. Aplica migraciones + secretos de Vault (`app_url`, `cron_secret`) sin escribir secretos a mano:
+   ```bash
+   npx tsx --env-file=.env.local scripts/migrate.mts
    ```
-3. Ejecuta `supabase/migrations/0002_cron.sql`.
+   Es idempotente (tabla `_migrations`). Con `--secrets` solo actualiza los secretos.
+3. (Alternativa manual: SQL Editor → `0001_init.sql`, `vault.create_secret(...)` ×2, `0002_cron.sql`.)
 4. **Authentication → Sign In / Providers → Email**: desactiva *Allow new users to sign up*.
 5. **Authentication → Users → Add user**: tu email (`OWNER_EMAIL`) + contraseña, marca *Auto confirm*.
 
@@ -32,9 +32,9 @@ npx tsx --env-file=.env.local scripts/bootstrap.mts
 ## 4. Vercel
 1. *Add New → Project* → importa el repo.
 2. Pega **todas** las variables de `.env.local` en *Settings → Environment Variables* (Production).
-3. Deploy. Copia la URL (`https://xxx.vercel.app`), ponla en `APP_URL` y actualiza el secreto `app_url` de Vault si cambió:
-   ```sql
-   select vault.update_secret((select id from vault.secrets where name='app_url'), 'https://xxx.vercel.app');
+3. Deploy. Copia la URL (`https://xxx.vercel.app`), ponla en `APP_URL` y actualiza el secreto `app_url` de Vault:
+   ```bash
+   npx tsx --env-file=.env.local scripts/migrate.mts --secrets
    ```
 
 ## 5. Comprobación
