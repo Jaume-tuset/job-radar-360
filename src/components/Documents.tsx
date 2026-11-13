@@ -63,7 +63,7 @@ export function DocumentsPanel({ userId, docs }: { userId: string; docs: DocRow[
     <div className="card p-5 lg:col-span-2">
       <h2 className="mb-1 text-sm font-semibold">Mis documentos</h2>
       <p className="mb-3 text-xs text-muted">CV, cartas y certificados para tener a mano al presentar candidaturas. Se guardan en un almacenamiento privado: solo tú puedes abrirlos, mediante enlaces temporales. PDF, Word, ODT o imagen, hasta 10 MB.</p>
-      <form onSubmit={upload} className="grid gap-2 sm:grid-cols-[auto_1fr_1.4fr_auto]">
+      <form onSubmit={upload} className="grid gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,1.6fr)_auto]">
         <select value={kind} onChange={(e) => setKind(e.target.value)} className="input" aria-label="Tipo de documento">
           {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>

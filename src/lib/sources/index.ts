@@ -427,8 +427,10 @@ export async function fetchFeed(url: string): Promise<FeedItem[]> {
   return blocks.slice(0, 200).map((b) => {
     const atomLink = b.match(/<link[^>]*href="([^"]+)"/i)?.[1];
     const link = (tag(b, "link") || atomLink || "").replace(/&amp;/g, "&");
-    const title = stripHtml(tag(b, "title"));
-    return { id: tag(b, "guid") || tag(b, "id") || link, title, link, description: stripHtml(tag(b, "description") || tag(b, "summary") || tag(b, "content")), date: isoOrNull(tag(b, "pubDate") || tag(b, "updated") || tag(b, "published")) };
+    // Muchos feeds envían el HTML escapado (&lt;p&gt;…): se decodifica antes de limpiar etiquetas.
+    const decode = (x: string) => x.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+    const title = stripHtml(decode(tag(b, "title")));
+    return { id: tag(b, "guid") || tag(b, "id") || link, title, link, description: stripHtml(decode(tag(b, "description") || tag(b, "summary") || tag(b, "content"))), date: isoOrNull(tag(b, "pubDate") || tag(b, "updated") || tag(b, "published")) };
   }).filter((x) => x.title && /^https?:\/\//.test(x.link));
 }
 
