@@ -113,7 +113,11 @@ export function detectTrack(o: RawOffer): Track {
 
 /** Roles no técnicos que comparten palabras con los técnicos ("Business Development", "Account Executive"...). */
 export const NON_TECH_ROLE =
-  /sales|account (executive|manager)|business development|\bsdr\b|\bbdr\b|copywriter|\bwriter\b|redactor|content creator|accounting|people operations|\bhr\b|developer relations|customer service|customer support|recruit|talent acquisition|nutrition|influencer|affiliate|ai trainer|annotation|transcription|market analyst|customer success manager|marketing manager|product marketing|comercial|teleoperador|call center|compliance analyst|brand protection|\bplanner\b|lawyer|abogad|paralegal/;
+  /sales|account (executive|manager)|business development|\bsdr\b|\bbdr\b|copywriter|\bwriter\b|redactor|content creator|accounting|people operations|\bhr\b|developer relations|customer service|customer support|recruit|talent acquisition|nutrition|influencer|affiliate|ai trainer|annotation|transcription|market analyst|customer success manager|marketing manager|product marketing|comercial|teleoperador|call center|compliance analyst|brand protection|\bplanner\b|lawyer|abogad|paralegal|(office|virtual|executive|personal|administrative|admin|marketing|sales) assistant|data entry|bookkeep|\basistente (personal|virtual|de direccion)/;
+
+/** Título que indica un puesto técnico (desarrollo, sistemas, datos, e-commerce técnico). */
+export const TECH_TITLE =
+  /developer|desarrollador|programad|full.?stack|front.?end|back.?end|\bweb\b|wordpress|php|laravel|react|node|software|\bapps?\b|webmaster|devops|programmer|engineer|ingenier|soporte|support|tecnic|technician|sistemas|sysadmin|\bit\b|informatic|\bqa\b|tester|odoo|\berp\b|\bsap\b|datos|data|seo|e-?commerce|shopify|prestashop|magento/;
 
 /** Empleos no técnicos de cercanía (objetivo B / categoría 6). */
 export const NON_TECH_LOCAL = /camarer|cocinero|ayudante de cocina|hosteleri|\bbarra\b|friegaplatos|dependient|reponedor|cajer|recepcionista|auxiliar administrativ|administrativ|atencion al publico|\bmonitor(a|es)?\b|socorrista|limpieza|azafat|promotor|vendedor|teleoperador/;

@@ -1,5 +1,6 @@
 import {
   NON_TECH_LOCAL,
+  TECH_TITLE,
   detectCategory,
   detectExperience,
   detectLanguages,
@@ -117,6 +118,11 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
     });
     const missing = technologies.filter((t) => !SKILLS[t]);
     if (missing.length && !missingTitle.length) reasons.push({ area: "Técnica", text: `Mencionadas y no dominadas: ${missing.join(", ")}.` });
+  }
+  // Si el título no es técnico, las tecnologías de la descripción suelen ser las de la empresa, no las del puesto.
+  if (!localNonTech && technologies.length && !TECH_TITLE.test(norm(o.title)) && tech > 15) {
+    tech = 15;
+    reasons.push({ area: "Técnica", text: "El título no indica un puesto técnico: las tecnologías citadas pueden ser de la empresa, no del puesto (máx. 15/35)." });
   }
   tech = Math.max(0, Math.min(35, tech));
 
