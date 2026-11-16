@@ -64,6 +64,7 @@ export const PANELS = {
   remoto: { label: "Remoto", desc: "España y Europa · cambio de empleo" },
   hibrido: { label: "Híbrido", desc: "Días de oficina, desplazamiento y % teletrabajo" },
   complementario: { label: "Complementario", desc: "Ingresos extra compatibles (tardes laborables)" },
+  castings: { label: "Castings", desc: "Figuración y castings remunerados en España · sin experiencia" },
 } as const;
 export type Panel = keyof typeof PANELS;
 
@@ -71,7 +72,8 @@ export async function fetchOffers(sb: SupabaseClient, panel: Panel, f: Filters, 
   let q = sb.from("offers").select(LIST_COLS, { count: "exact" });
 
   // Paneles: el complementario se separa siempre del cambio de empleo (regla 10).
-  if (panel === "complementario") q = q.eq("track", "complementario");
+  if (panel === "castings") q = q.eq("category", "casting");
+  else if (panel === "complementario") q = q.eq("track", "complementario").neq("category", "casting");
   else if (panel !== "todas") q = q.eq("track", "principal").eq("modality", panel);
   if (panel === "presencial") q = q.lte("distance_km", 150); // Valencia y Alicante (≤150 km de Xàtiva)
 

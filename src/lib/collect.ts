@@ -55,7 +55,7 @@ export async function collect(prefs: Preferences): Promise<CollectResult> {
             bump(`Modalidad desactivada (${offer.modality})`);
             continue;
           }
-          if (!prefs.categories.includes(offer.category)) {
+          if (offer.category !== "casting" && !prefs.categories.includes(offer.category)) {
             bump(`Categoría desactivada (${offer.category})`);
             continue;
           }

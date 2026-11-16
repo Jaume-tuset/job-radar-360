@@ -77,13 +77,14 @@ export const DEFAULT_PREFERENCES: Preferences = {
   languages: ["español", "inglés"],
   excludedCompanies: ["metálicas julio garcía", "jg señalización"],
   excludedKeywords: ["carretiller", "señalización vial", "señalética"],
-  sourcesEnabled: ["remotive", "jobicy", "himalayas", "remoteok", "arbeitnow", "adzuna", "jooble", "infojobs", "rss", "manual"],
+  sourcesEnabled: ["remotive", "jobicy", "himalayas", "remoteok", "arbeitnow", "weworkremotely", "workingnomads", "castings", "adzuna", "jooble", "infojobs", "rss", "manual"],
   remoteRegions: ["spain", "europe", "worldwide"],
   searchTerms: [],
   includeNonTech: true,
   nonTechTerms: ["camarero", "ayudante de cocina", "dependiente", "recepcionista", "auxiliar administrativo"],
   localPlaces: ["Xàtiva", "Valencia", "Alicante"],
   customFeeds: [],
+  castingProfile: { enabled: true, age: 27, gender: "hombre", spanish: true },
   minScoreToStore: 45,
   notify: {
     dailySummary: true,
@@ -113,5 +114,9 @@ export const AVAILABILITY = {
 /** Fusiona preferencias guardadas con los valores por defecto (campos nuevos incluidos). */
 export function mergePreferences(stored: Partial<Preferences> | null | undefined): Preferences {
   const s = stored ?? {};
-  return { ...DEFAULT_PREFERENCES, ...s, notify: { ...DEFAULT_PREFERENCES.notify, ...(s.notify ?? {}) } };
+  const merged = { ...DEFAULT_PREFERENCES, ...s, notify: { ...DEFAULT_PREFERENCES.notify, ...(s.notify ?? {}) }, castingProfile: { ...DEFAULT_PREFERENCES.castingProfile, ...(s.castingProfile ?? {}) } };
+  // Fuentes nuevas que aún no existían cuando se guardaron las preferencias: activas por defecto.
+  const known: string[] = s.knownSources ?? ["remotive", "jobicy", "himalayas", "remoteok", "arbeitnow", "adzuna", "jooble", "infojobs", "rss", "manual"];
+  const added = DEFAULT_PREFERENCES.sourcesEnabled.filter((x) => !known.includes(x) && !merged.sourcesEnabled.includes(x));
+  return { ...merged, sourcesEnabled: [...merged.sourcesEnabled, ...added], knownSources: DEFAULT_PREFERENCES.sourcesEnabled };
 }

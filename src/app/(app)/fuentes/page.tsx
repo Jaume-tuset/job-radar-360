@@ -18,6 +18,10 @@ const MANUAL_PORTALS: { name: string; url: string; note: string }[] = [
   { name: "LABORA", url: "https://labora.gva.es/es/", note: "Servicio público valenciano de empleo." },
   { name: "Empléate / SEPE", url: "https://www.empleate.gob.es/empleo/", note: "Portal público estatal." },
   { name: "Welcome to the Jungle", url: "https://www.welcometothejungle.com/es/jobs?query=developer", note: "Startups y tecnológicas." },
+  { name: "Punt Labora (figuración)", url: "https://puntlabora.gva.es/", note: "Castings: LABORA publica ofertas de figuración de productoras valencianas." },
+  { name: "Les Arts — castings", url: "https://www.lesarts.com/", note: "Castings: figuración para óperas en València (sección Castings/Audiciones)." },
+  { name: "etalenta", url: "https://www.etalenta.eu/es/", note: "Castings: plataforma sin ánimo de lucro con convocatorias de extras." },
+  { name: "Agencias de casting (Madrid Film Office)", url: "https://madridfilmoffice.com/en/business_category/casting/", note: "Castings: directorio de agencias; muchas tienen base de datos de figurantes." },
 ];
 
 export default async function Sources() {

@@ -15,7 +15,7 @@ export default async function Dashboard() {
   const todayStart = new Date(Date.parse(`${m.date}T00:00:00Z`) - 2 * 3600_000).toISOString();
   const active = () => sb.from("offers").select("id", { count: "exact", head: true }).in("status", ["activa", "no_verificada"]);
 
-  const [total, today, pres, rem, hib, high, withSal, comp, saved, applied, lastRun, top, sources] = await Promise.all([
+  const [total, today, pres, rem, hib, high, withSal, comp, cast, saved, applied, lastRun, top, sources] = await Promise.all([
     active(),
     active().gte("detected_at", todayStart),
     active().eq("modality", "presencial").eq("track", "principal"),
@@ -23,7 +23,8 @@ export default async function Dashboard() {
     active().eq("modality", "hibrido").eq("track", "principal"),
     active().gte("score_total", 80),
     active().not("salary_annual_min", "is", null).eq("salary_is_estimate", false),
-    active().eq("track", "complementario"),
+    active().eq("track", "complementario").neq("category", "casting"),
+    active().eq("category", "casting"),
     sb.from("user_offers").select("offer_id", { count: "exact", head: true }).eq("favorite", true),
     sb.from("user_offers").select("offer_id", { count: "exact", head: true }).in("status", ["enviada", "entrevista", "contratado"]),
     sb.from("runs").select("id, status, started_at, finished_at, stats, trigger").order("started_at", { ascending: false }).limit(1).maybeSingle(),
@@ -40,6 +41,7 @@ export default async function Dashboard() {
     ["Compatibilidad ≥ 80%", high.count, "/ofertas?panel=todas&minScore=80", "text-good"],
     ["Con salario publicado", withSal.count, "/ofertas?panel=todas&withSalary=1"],
     ["Complementarias", comp.count, "/ofertas?panel=complementario"],
+    ["Castings", cast.count, "/ofertas?panel=castings"],
     ["Guardadas", saved.count, "/candidaturas?f=favoritas", "text-warn"],
     ["Candidaturas enviadas", applied.count, "/candidaturas"],
   ];

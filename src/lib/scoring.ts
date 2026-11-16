@@ -12,6 +12,7 @@ import {
   requiresForeignLanguage,
   scheduleFit,
 } from "./classify";
+import { isCasting, scoreCasting } from "./casting";
 import { locatePlace, norm, roadDistanceFromHome } from "./geo";
 import { AVAILABILITY, SKILLS, devExperienceYears } from "./profile";
 import { estimateNetMonthly, toAnnualEur, toHourlyEur } from "./salary";
@@ -40,10 +41,15 @@ export function fingerprint(o: Pick<RawOffer, "title" | "company" | "city">): st
 /** Normaliza + puntúa. Devuelve null y motivo si la oferta es incompatible por regla dura. */
 export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: NormalizedOffer | null; rejected?: string } {
   const text = `${o.title} ${o.description} ${o.tags.join(" ")}`;
-  const { modality, hybridDaysOnsite, remotePct } = detectModality(o);
-  const track = detectTrack(o);
-  const technologies = extractTechs(text);
-  const category = detectCategory(o, technologies, track);
+  const casting = isCasting(o);
+  if (casting && !prefs.castingProfile.enabled) return { offer: null, rejected: "Castings desactivados" };
+  const detected = detectModality(o);
+  const { hybridDaysOnsite, remotePct } = detected;
+  // Un casting es siempre presencial y cuenta como ingreso complementario.
+  const modality = casting ? "presencial" : detected.modality;
+  const track = casting ? "complementario" : detectTrack(o);
+  const technologies = casting ? [] : extractTechs(text);
+  const category = casting ? "casting" : detectCategory(o, technologies, track);
   const { years, seniority } = detectExperience(o);
   const languages = detectLanguages(o);
   const foreign = requiresForeignLanguage(o);
@@ -52,7 +58,8 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   // Ubicación / distancia
   let { city, province, lat, lon } = o;
   if (lat == null || lon == null) {
-    const p = locatePlace([o.city, o.province].filter(Boolean).join(", "));
+    // En noticias de castings la localidad suele venir en el titular.
+    const p = locatePlace([o.city, o.province].filter(Boolean).join(", ")) ?? (casting ? locatePlace(o.title) : null);
     if (p) {
       lat = p.lat;
       lon = p.lon;
@@ -70,7 +77,7 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   if (modality !== "remoto" && o.sourceRemote === true && distanceKm == null) {
     return { offer: null, rejected: "Híbrido/presencial fuera de la zona" };
   }
-  if ((modality === "presencial" || modality === "hibrido") && distanceKm != null && distanceKm > 150) {
+  if (!casting && (modality === "presencial" || modality === "hibrido") && distanceKm != null && distanceKm > 150) {
     return { offer: null, rejected: `Presencial/híbrido a ${distanceKm} km` };
   }
   if ((modality === "presencial" || modality === "hibrido") && o.country && !/espa|spain|^es$/i.test(o.country)) {
@@ -176,7 +183,7 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
 
   // ── Horario (15)
   const sf = scheduleFit(o, track, modality);
-  const schedule = sf.fit === "si" ? 15 : sf.fit === "parcial" ? 8 : sf.fit === "desconocido" ? (track === "principal" ? 11 : 6) : 0;
+  let schedule = sf.fit === "si" ? 15 : sf.fit === "parcial" ? 8 : sf.fit === "desconocido" ? (track === "principal" ? 11 : 6) : 0;
   reasons.push({ area: "Horario", text: sf.reason });
 
   // ── Ubicación (10)
@@ -211,6 +218,12 @@ export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: Nor
   }
   if (localNonTech && sf.fit === "no") {
     reasons.push({ area: "Horario", text: "Atención: el horario choca con tu jornada o tus fines de semana de reparto." });
+  }
+  if (casting) {
+    const cs = scoreCasting(o, prefs.castingProfile, distanceKm);
+    if (cs.rejected) return { offer: null, rejected: cs.rejected };
+    ({ tech, experience, economic, schedule, geo, total } = cs.score!);
+    reasons.splice(0, reasons.length, ...cs.score!.reasons);
   }
   const score: ScoreBreakdown = {
     tech: Math.round(tech),

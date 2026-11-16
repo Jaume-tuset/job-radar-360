@@ -381,6 +381,77 @@ const infojobs: SourceAdapter = {
   },
 };
 
+/* ───────────────────────── Remoto (sin clave) ───────────────────────── */
+
+const weworkremotely: SourceAdapter = {
+  id: "weworkremotely",
+  name: "We Work Remotely",
+  kind: "api",
+  env: [],
+  scope: "Remoto internacional (programación y soporte)",
+  terms: "Feeds RSS públicos por categoría. Enlazar a la oferta original.",
+  async fetch() {
+    const cats = ["remote-full-stack-programming-jobs", "remote-front-end-programming-jobs", "remote-back-end-programming-jobs", "remote-customer-support-jobs", "remote-programming-jobs"];
+    const out: RawOffer[] = [];
+    for (const c of cats) {
+      const items = await fetchFeed(`https://weworkremotely.com/categories/${c}.rss`).catch(() => []);
+      for (const it of items) {
+        // Título con formato "Empresa: Puesto"; la región aparece como "Headquarters"/"Region" en la descripción.
+        const [company, ...rest] = it.title.split(": ");
+        const region = it.description.match(/Region:\s*([^\n]+?)(?:\s{2,}|Country:|Type:|$)/i)?.[1]?.trim() ?? null;
+        out.push(base({ sourceId: "weworkremotely", externalId: it.id || it.link, title: rest.length ? rest.join(": ") : it.title, company: rest.length ? company : null, url: it.link, sourceRemote: true, remoteRegion: region, description: it.description, publishedAt: it.date, tags: [c.replace(/^remote-|-jobs$/g, "")] }));
+      }
+    }
+    return dedupeById(out);
+  },
+};
+
+const workingnomads: SourceAdapter = {
+  id: "workingnomads",
+  name: "Working Nomads",
+  kind: "api",
+  env: [],
+  scope: "Remoto internacional",
+  terms: "API pública de ofertas expuestas. Enlazar a la oferta original.",
+  async fetch() {
+    type W = { url: string; title: string; description: string; company_name: string; category_name: string; tags: string; location: string; pub_date: string }[];
+    const j = await fetchJson<W>("https://www.workingnomads.com/api/exposed_jobs/");
+    return dedupeById(
+      j.map((x) =>
+        base({ sourceId: "workingnomads", externalId: x.url, title: x.title, company: x.company_name || null, url: x.url, sourceRemote: true, remoteRegion: x.location || null, description: stripHtml(x.description), publishedAt: isoOrNull(x.pub_date), tags: [x.category_name, ...(x.tags ?? "").split(",")].map((t) => t.trim()).filter(Boolean) }),
+      ),
+    );
+  },
+};
+
+/* ───────────────────────── Castings / figuración ───────────────────────── */
+
+const castings: SourceAdapter = {
+  id: "castings",
+  name: "Castings y figuración (noticias)",
+  kind: "api",
+  env: [],
+  scope: "Convocatorias de figuración publicadas en medios de toda España",
+  terms: "Google News RSS (público). Son noticias: el enlace lleva al artículo y desde ahí a la inscripción. Verifica siempre la convocatoria y desconfía de las que cobran por inscribirse.",
+  async fetch() {
+    const queries = [
+      '("busca figurantes" OR "buscan figurantes" OR "casting de figuración" OR "buscan extras" OR "busca extras" OR "se buscan figurantes") when:30d',
+      '(figurantes OR figuración OR casting) (Valencia OR Alicante OR Castellón OR Xàtiva OR Gandia OR Elche OR Benidorm) (rodaje OR serie OR película) when:30d',
+    ];
+    const out: RawOffer[] = [];
+    for (const q of queries) {
+      const items = await fetchFeed(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=es&gl=ES&ceid=ES:es`).catch(() => []);
+      for (const it of items) {
+        if (!/figurant|figuraci|extras|casting|cásting/i.test(it.title)) continue;
+        if (/acoso|denuncia|tocando|agresi|muere|fallece/i.test(it.title)) continue; // noticias sobre figurantes, no convocatorias
+        const medio = it.title.match(/ - ([^-]+)$/)?.[1]?.trim() ?? null;
+        out.push(base({ sourceId: "castings", externalId: it.id || it.link, title: it.title.replace(/ - [^-]+$/, ""), company: medio, url: it.link, country: "España", description: it.description, publishedAt: it.date, jobType: "figuración / casting", tags: ["casting"] }));
+      }
+    }
+    return dedupeById(out);
+  },
+};
+
 /** Búsquedas [qué, dónde] para fuentes locales: técnicas en cada localidad, no técnicas (si se activan) y remotas en España. */
 function localSearches(prefs: Preferences, max = 45): [string, string][] {
   const places = prefs.localPlaces.length ? prefs.localPlaces : ["Valencia"];
@@ -389,6 +460,7 @@ function localSearches(prefs: Preferences, max = 45): [string, string][] {
   for (const q of tech) out.push([q, places[0]]);
   for (const p of places.slice(1)) for (const q of ["desarrollador web", "programador", "wordpress", "técnico informático", ...prefs.searchTerms]) out.push([q, p]);
   if (prefs.includeNonTech) for (const p of places) for (const q of prefs.nonTechTerms) out.push([q, p]);
+  if (prefs.castingProfile.enabled) for (const q of ["figurante", "figuración", "casting extras"]) out.push([q, ""]);
   for (const q of ["desarrollador web teletrabajo", "wordpress teletrabajo", "freelance wordpress", "soporte técnico remoto"]) out.push([q, ""]);
   return [...new Map(out.map((x) => [x.join("|").toLowerCase(), x])).values()].slice(0, max);
 }
@@ -434,7 +506,7 @@ export async function fetchFeed(url: string): Promise<FeedItem[]> {
   }).filter((x) => x.title && /^https?:\/\//.test(x.link));
 }
 
-export const SOURCES: SourceAdapter[] = [adzuna, infojobs, jooble, remotive, jobicy, himalayas, remoteok, arbeitnow, rss];
+export const SOURCES: SourceAdapter[] = [adzuna, infojobs, jooble, remotive, jobicy, himalayas, remoteok, arbeitnow, weworkremotely, workingnomads, castings, rss];
 
 export function isConfigured(s: SourceAdapter): boolean {
   return s.env.every((k) => !!process.env[k]);

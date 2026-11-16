@@ -52,6 +52,12 @@ export async function saveSourceSettings(_: unknown, form: FormData) {
       includeNonTech: form.has("includeNonTech"),
       nonTechTerms: lines(p.nonTechTerms).map((x) => x.toLowerCase()),
       localPlaces: places,
+      castingProfile: {
+        enabled: form.has("castingEnabled"),
+        age: z.coerce.number().int().min(16).max(99).parse(form.get("castingAge") ?? prefs.castingProfile.age),
+        gender: z.enum(["hombre", "mujer"]).parse(form.get("castingGender") ?? prefs.castingProfile.gender),
+        spanish: form.has("castingSpanish"),
+      },
     });
     return { ok: "Guardado. Se aplica en la próxima búsqueda." };
   } catch (e) {

@@ -106,6 +106,31 @@ export function SourceSettingsForm({ prefs, sources }: { prefs: Preferences; sou
         </div>
       </section>
 
+      <section className="card p-5">
+        <h2 className="mb-1 text-sm font-semibold">Castings y figuración</h2>
+        <p className="mb-3 text-xs text-muted">
+          Convocatorias de figuración remuneradas en España (panel <b>Castings</b>). Se descartan las que no pagan, las que piden una edad o sexo que no es el tuyo y las que buscan expresamente otro origen. Fines de semana y mañanas laborables se marcan como conflicto de horario.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <label className="flex items-center gap-2 text-sm text-muted sm:col-span-4">
+            <input type="checkbox" name="castingEnabled" defaultChecked={prefs.castingProfile.enabled} className="accent-[#5b7cf0]" />
+            Buscar castings y figuración
+          </label>
+          <div><label className="label">Edad</label><input name="castingAge" type="number" min={16} max={99} defaultValue={prefs.castingProfile.age} className="input" /></div>
+          <div>
+            <label className="label">Sexo</label>
+            <select name="castingGender" defaultValue={prefs.castingProfile.gender} className="input">
+              <option value="hombre">Hombre</option>
+              <option value="mujer">Mujer</option>
+            </select>
+          </div>
+          <label className="flex items-end gap-2 pb-2 text-sm text-muted sm:col-span-2">
+            <input type="checkbox" name="castingSpanish" defaultChecked={prefs.castingProfile.spanish} className="accent-[#5b7cf0]" />
+            Nacionalidad española / castellano nativo
+          </label>
+        </div>
+      </section>
+
       <div className="flex items-center gap-3">
         <button className="btn-primary" disabled={pending}>{pending ? "Guardando…" : "Guardar fuentes"}</button>
         <Msg s={state} />

@@ -6,7 +6,8 @@ export type Category =
   | "erp_datos"
   | "ecommerce_marketing"
   | "complementario_digital"
-  | "otros";
+  | "otros"
+  | "casting";
 export type OfferStatus = "activa" | "no_verificada" | "cerrada" | "expirada";
 export type ScheduleFit = "si" | "parcial" | "no" | "desconocido";
 export type SkillLevel = "profesional" | "medio" | "exposicion";
@@ -89,6 +90,15 @@ export interface CustomFeed {
   enabled: boolean;
 }
 
+/** Perfil para filtrar castings/figuración (lo que piden las convocatorias). */
+export interface CastingProfile {
+  enabled: boolean;
+  age: number;
+  gender: "hombre" | "mujer";
+  /** Nacionalidad española / castellano nativo. */
+  spanish: boolean;
+}
+
 export interface Preferences {
   maxDistanceKm: number;
   minSalaryAnnual: number; // objetivo A
@@ -111,6 +121,9 @@ export interface Preferences {
   localPlaces: string[];
   /** Fuentes RSS/Atom añadidas por el usuario (feeds públicos de portales o empresas). */
   customFeeds: CustomFeed[];
+  castingProfile: CastingProfile;
+  /** Fuentes que existían la última vez que se guardaron las preferencias (para activar las nuevas). */
+  knownSources?: string[];
   minScoreToStore: number;
   notify: {
     dailySummary: boolean;
