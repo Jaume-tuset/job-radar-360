@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Profile() {
   const { sb, user } = await requireUser();
-  const { data: docs } = await sb.from("documents").select("id, kind, title, file_name, size_bytes, is_primary, created_at, notes").order("created_at", { ascending: false });
+  const { data: docs } = await sb.from("documents").select("id, kind, title, file_name, mime_type, size_bytes, is_primary, created_at, notes").order("created_at", { ascending: false });
   const byLevel = (l: string) => Object.entries(SKILLS).filter(([, v]) => v === l).map(([k]) => k);
   return (
     <>

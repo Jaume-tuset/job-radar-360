@@ -70,3 +70,11 @@ body {
   background: #262b38;
   border-radius: 8px;
 }
+
+/* Impresión del CV: solo se imprime la vista previa en papel blanco. */
+@media print {
+  body * { visibility: hidden !important; }
+  #cv-print, #cv-print * { visibility: visible !important; }
+  #cv-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border-radius: 0; padding: 0; }
+  @page { margin: 14mm; }
+}

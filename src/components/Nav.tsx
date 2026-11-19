@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/ofertas?panel=hibrido", label: "Híbrido", icon: "M4 20V9l8-5 8 5v11M9 20v-6h6v6" },
   { href: "/ofertas?panel=complementario", label: "Complementario", icon: "M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3" },
   { href: "/ofertas?panel=castings", label: "Castings", icon: "M4 8h16v12H4zM4 8l3-4M10 8l3-4M16 8l3-4" },
+  { href: "/cv", label: "Mi CV", icon: "M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h6" },
   { href: "/candidaturas", label: "Candidaturas", icon: "M9 5h6M9 3h6v4H9zM5 5h2v16h10V5h2" },
   { href: "/salarios", label: "Salarios", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { href: "/fuentes", label: "Fuentes", icon: "M4 11a9 9 0 019 9M4 4a16 16 0 0116 16M5 19a1 1 0 100-2 1 1 0 000 2z" },

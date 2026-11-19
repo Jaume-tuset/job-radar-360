@@ -9,6 +9,7 @@ export interface DocRow {
   kind: string;
   title: string;
   file_name: string;
+  mime_type: string | null;
   size_bytes: number;
   is_primary: boolean;
   created_at: string;
@@ -29,6 +30,7 @@ const safeName = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
 
 export function DocumentsPanel({ userId, docs }: { userId: string; docs: DocRow[] }) {
+  const [preview, setPreview] = useState<DocRow | null>(null);
   const [kind, setKind] = useState("cv");
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
@@ -73,6 +75,23 @@ export function DocumentsPanel({ userId, docs }: { userId: string; docs: DocRow[
       </form>
       {msg && <p className={`mt-2 text-sm ${msg.error ? "text-bad" : "text-good"}`}>{msg.error ?? msg.ok}</p>}
 
+      {preview && (
+        <div className="mt-4 rounded-lg border border-line p-2">
+          <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+            <span className="truncate font-medium">{preview.title}</span>
+            <button type="button" className="btn text-xs" onClick={() => setPreview(null)}>Cerrar vista previa</button>
+          </div>
+          {preview.mime_type?.startsWith("image/") ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/api/documentos/${preview.id}`} alt={preview.title} className="mx-auto max-h-[75vh] rounded" />
+          ) : preview.mime_type === "application/pdf" ? (
+            <iframe src={`/api/documentos/${preview.id}`} title={preview.title} className="h-[75vh] w-full rounded bg-white" />
+          ) : (
+            <p className="p-4 text-sm text-muted">Este formato (Word/ODT) no se puede previsualizar aquí. Pulsa <b>Abrir</b> para descargarlo.</p>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {KINDS.map(([k, label]) => {
           const list = docs.filter((d) => d.kind === k);
@@ -85,9 +104,10 @@ export function DocumentsPanel({ userId, docs }: { userId: string; docs: DocRow[
                 <ul className="divide-y divide-line rounded-lg border border-line">
                   {list.map((d) => (
                     <li key={d.id} className="flex flex-wrap items-center gap-2 p-2.5 text-sm">
-                      <a href={`/api/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate font-medium hover:text-accent">
+                      <button type="button" onClick={() => setPreview(preview?.id === d.id ? null : d)} className="min-w-0 flex-1 truncate text-left font-medium hover:text-accent">
                         {d.title}
-                      </a>
+                      </button>
+                      <a href={`/api/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">Abrir ↗</a>
                       {d.is_primary && <span className="chip text-good">principal</span>}
                       <span className="text-xs text-faint">{kb(d.size_bytes)} · {new Date(d.created_at).toLocaleDateString("es-ES")}</span>
                       {!d.is_primary && (k === "cv" || k === "carta") && (
