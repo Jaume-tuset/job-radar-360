@@ -15,8 +15,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/" className="mb-6 flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-panel-2/60">
           <Logo />
           <span>
-            <span className="block text-sm font-bold leading-tight tracking-tight">JOB RADAR 360</span>
-            <span className="block text-[11px] leading-tight text-faint">Tu radar personal</span>
+            <span className="block text-sm font-bold leading-tight tracking-tight">JAUME-LIFE</span>
+            <span className="block text-[11px] leading-tight text-faint">Tu vida y tu trabajo</span>
           </span>
         </Link>
         <Suspense>
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur md:hidden">
           <Link href="/" className="flex items-center gap-2">
             <Logo />
-            <span className="text-sm font-semibold">JOB RADAR 360</span>
+            <span className="text-sm font-semibold">JAUME-LIFE</span>
           </Link>
           <Link href="/notificaciones" className="relative text-muted" aria-label="Notificaciones">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">

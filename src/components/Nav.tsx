@@ -65,6 +65,20 @@ export function SideNav() {
       {GROUPS.map((g) => {
         const items = g.hrefs.map((h) => ITEM_LIST.find((x) => x.href === h)).filter((x): x is (typeof ITEM_LIST)[number] => !!x);
         const open = items.some((i) => isActive(i.href));
+        // Apartado con un solo destino (Inicio, Objetivos): enlace directo, sin desplegable.
+        if (items.length === 1) {
+          const only = items[0];
+          return (
+            <Link
+              key={g.title}
+              href={only.href}
+              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${isActive(only.href) ? "bg-accent/15 text-fg shadow-[inset_2px_0_0_var(--color-accent)]" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
+            >
+              <Icon d={only.icon} />
+              {only.label}
+            </Link>
+          );
+        }
         return (
           <details key={g.title} open={open} className="group rounded-lg">
             <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-faint hover:bg-panel-2/60 hover:text-fg">
