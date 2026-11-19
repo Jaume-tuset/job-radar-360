@@ -105,6 +105,7 @@ export interface Analysis {
   recos: string[];
 }
 
+const CAT_NAME = (c: string) => c.replace(/_/g, " ");
 const eur = (n: number) => `${Math.round(n).toLocaleString("es-ES")} €`;
 
 /** Análisis general de los movimientos: meses, ahorro, colchón, categorías, suscripciones y recomendaciones generales. */
@@ -167,7 +168,10 @@ export function analyze(txs: Tx[], now = new Date()): Analysis {
     else if (lastFull.rate != null && lastFull.rate < 0.1) recos.push(`En ${lastFull.month} ahorraste el ${Math.round(lastFull.rate * 100)} % de tus ingresos. Un objetivo habitual es llegar al 10-20 %.`);
     else if (lastFull.rate != null) recos.push(`En ${lastFull.month} ahorraste el ${Math.round(lastFull.rate * 100)} % de tus ingresos. Buen ritmo: mantenlo.`);
   }
-  if (topCategories[0] && topCategories[0].share > 0.35) recos.push(`«${topCategories[0].category}» es el ${Math.round(topCategories[0].share * 100)} % de tus gastos recientes. Es la primera categoría donde mirar si quieres ahorrar.`);
+  // Los gastos fijos (vivienda, suministros, seguros) no se recortan a corto plazo: se mira la primera categoría variable.
+  const FIXED = new Set(["vivienda", "suministros", "seguros", "comisiones"]);
+  const variable = topCategories.find((c) => !FIXED.has(c.category));
+  if (variable && variable.share > 0.25) recos.push(`«${CAT_NAME(variable.category)}» es el ${Math.round(variable.share * 100)} % de tus gastos variables recientes. Es donde más puedes ahorrar sin tocar lo fijo.`);
   if (subsTotal > 0) recos.push(`Suscripciones: unos ${eur(subsTotal)} al mes (${eur(subsTotal * 12)} al año). Revisa cuáles usas de verdad.`);
   if (bufferMonths != null) {
     if (bufferMonths < 3) recos.push(`Tu saldo cubre unos ${bufferMonths.toFixed(1)} meses de gasto. Antes de invertir conviene tener un colchón de 3 a 6 meses.`);
