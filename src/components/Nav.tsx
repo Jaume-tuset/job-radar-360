@@ -8,6 +8,7 @@ const ITEM_LIST = [
   { href: "/vida", label: "Vida", icon: "M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z" },
   { href: "/objetivos", label: "Objetivos", icon: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z" },
   { href: "/sistema", label: "Sistema", icon: "M4 6h16M4 12h16M4 18h16" },
+  { href: "/perfil", label: "Perfil y ajustes", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" },
   { href: "/notificaciones", label: "Notificaciones", icon: "M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0" },
   { href: "/correo", label: "Correo", icon: "M3 6h18v12H3zM3 7l9 6 9-6" },
   { href: "/finanzas", label: "Finanzas", icon: "M3 20h18M6 16V9M11 16V5M16 16v-4" },
@@ -32,9 +33,9 @@ const ITEM_LIST = [
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Inicio", hrefs: ["/"] },
   { title: "Vida", hrefs: ["/vida", "/correo", "/finanzas", "/nevera", "/redes"] },
-  { title: "Trabajo", hrefs: ["/trabajo", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings", "/candidaturas", "/salarios", "/cv", "/perfil"] },
+  { title: "Trabajo", hrefs: ["/trabajo", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings", "/candidaturas", "/salarios", "/cv"] },
   { title: "Objetivos", hrefs: ["/objetivos"] },
-  { title: "Sistema", hrefs: ["/notificaciones", "/historial", "/fuentes", "/configuracion"] },
+  { title: "Sistema", hrefs: ["/notificaciones", "/perfil", "/historial", "/fuentes", "/configuracion"] },
 ];
 
 const MOBILE = ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=complementario", "/candidaturas"];
