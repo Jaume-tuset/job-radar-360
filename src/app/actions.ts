@@ -201,3 +201,12 @@ export async function savePushSubscription(sub: { endpoint: string; keys: { p256
   const p = z.object({ endpoint: z.string().url(), keys: z.object({ p256dh: z.string().min(10), auth: z.string().min(5) }) }).parse(sub);
   await sb.from("push_subscriptions").upsert({ user_id: user.id, endpoint: p.endpoint, p256dh: p.keys.p256dh, auth: p.keys.auth, user_agent: ua.slice(0, 300) }, { onConflict: "endpoint" });
 }
+
+/** Marca una notificación concreta como leída (o la vuelve a dejar sin leer). */
+export async function setNotificationRead(id: string, read: boolean) {
+  const { sb, user } = await requireOwner();
+  const uid = z.string().uuid().parse(id);
+  await sb.from("notifications").update({ read_at: read ? new Date().toISOString() : null }).eq("id", uid).eq("user_id", user.id);
+  revalidatePath("/notificaciones");
+  revalidatePath("/", "layout");
+}
