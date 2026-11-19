@@ -5,6 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const ITEM_LIST = [
   { href: "/trabajo", label: "Dashboard de trabajo", icon: "M3 7h18v12H3zM9 7V5h6v2" },
+  { href: "/salud", label: "Salud", icon: "M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9zM12 9v4M10 11h4" },
+  { href: "/gym", label: "Gimnasio", icon: "M6 12h12M3 9v6M21 9v6M6 8v8M18 8v8" },
   { href: "/vida", label: "Vida", icon: "M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z" },
   { href: "/objetivos", label: "Objetivos", icon: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z" },
   { href: "/sistema", label: "Sistema", icon: "M4 6h16M4 12h16M4 18h16" },
@@ -32,7 +34,7 @@ const ITEM_LIST = [
 /** Menú agrupado: cada grupo tiene un título y sus enlaces (por href). */
 const GROUPS: { title: string; hrefs: string[] }[] = [
   { title: "Inicio", hrefs: ["/"] },
-  { title: "Vida", hrefs: ["/vida", "/correo", "/finanzas", "/nevera", "/redes"] },
+  { title: "Vida", hrefs: ["/vida", "/salud", "/gym", "/correo", "/finanzas", "/nevera", "/redes"] },
   { title: "Trabajo", hrefs: ["/trabajo", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings", "/candidaturas", "/salarios", "/cv"] },
   { title: "Objetivos", hrefs: ["/objetivos"] },
   { title: "Sistema", hrefs: ["/notificaciones", "/perfil", "/historial", "/fuentes", "/configuracion"] },
