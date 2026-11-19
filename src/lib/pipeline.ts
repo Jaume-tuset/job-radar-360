@@ -1,3 +1,4 @@
+import { expiryFor } from "./expiry";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { collect } from "./collect";
@@ -48,6 +49,7 @@ const chunk = <T,>(arr: T[], n: number) => Array.from({ length: Math.ceil(arr.le
 
 export function toRow(o: NormalizedOffer, companyId: string | null = null) {
   return {
+    expires_at: expiryFor(o),
     fingerprint: o.fingerprint,
     source_id: o.sourceId,
     external_id: o.externalId,
@@ -226,6 +228,13 @@ export async function runRadar(trigger: Trigger): Promise<RunOutcome> {
         insertedIds.push(d);
         history.push({ offer_id: d.id, run_id: runId, event: "detectada" });
       });
+    }
+
+    // 4b) Caducadas: fecha límite pasada (convocatoria o vida máxima) → expirada, fuera de los paneles.
+    const { data: expiredRows } = await sb.from("offers").select("id").in("status", ["activa", "no_verificada"]).lt("expires_at", now).limit(2000);
+    for (const e of expiredRows ?? []) {
+      await sb.from("offers").update({ status: "expirada", closed_at: now }).eq("id", e.id);
+      history.push({ offer_id: e.id, run_id: runId, event: "expirada", new_value: "Fecha límite pasada" });
     }
 
     // 5) No vistas hoy en fuentes que respondieron bien → no verificada → cerrada.

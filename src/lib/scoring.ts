@@ -13,6 +13,7 @@ import {
   scheduleFit,
 } from "./classify";
 import { isCasting, scoreCasting } from "./casting";
+import { expiryFor, isExpired } from "./expiry";
 import { locatePlace, norm, roadDistanceFromHome } from "./geo";
 import { AVAILABILITY, SKILLS, devExperienceYears } from "./profile";
 import { estimateNetMonthly, toAnnualEur, toHourlyEur } from "./salary";
@@ -40,6 +41,7 @@ export function fingerprint(o: Pick<RawOffer, "title" | "company" | "city">): st
 
 /** Normaliza + puntúa. Devuelve null y motivo si la oferta es incompatible por regla dura. */
 export function normalizeAndScore(o: RawOffer, prefs: Preferences): { offer: NormalizedOffer | null; rejected?: string } {
+  if (isExpired(expiryFor(o))) return { offer: null, rejected: "Caducada (fecha límite pasada)" };
   const text = `${o.title} ${o.description} ${o.tags.join(" ")}`;
   const casting = isCasting(o);
   if (casting && !prefs.castingProfile.enabled) return { offer: null, rejected: "Castings desactivados" };
