@@ -126,11 +126,38 @@ export function FilterBar({ panel, f, count }: { panel: Panel; f: Filters; count
           </div>
           <div>
             <label className="label">Jornada</label>
-            <input name="jobType" defaultValue={f.jobType} placeholder="completa, parcial, full time…" className="input" />
+            <select name="jobType" defaultValue={f.jobType ?? ""} className="input">
+              <option value="">Cualquiera</option>
+              <option value="completa">Jornada completa</option>
+              <option value="media jornada">Media jornada</option>
+              <option value="parcial">Parcial</option>
+              <option value="flexible">Horario flexible</option>
+              <option value="turnos">Por turnos</option>
+            </select>
           </div>
           <div>
             <label className="label">Contrato</label>
-            <input name="contract" defaultValue={f.contract} placeholder="indefinido, temporal…" className="input" />
+            <select name="contract" defaultValue={f.contract ?? ""} className="input">
+              <option value="">Cualquiera</option>
+              <option value="indefinido">Indefinido</option>
+              <option value="temporal">Temporal</option>
+              <option value="prácticas">Prácticas</option>
+              <option value="freelance">Freelance / autónomo</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Tarifa mín. (€/h)</label>
+            <input name="minHourly" type="number" min={0} step={1} defaultValue={f.minHourly} placeholder="ej. 12" className="input" />
+          </div>
+          <div>
+            <label className="label">Publicada</label>
+            <select name="pub" defaultValue={f.pub ?? ""} className="input">
+              <option value="">Cualquier fecha</option>
+              <option value="1">Último día</option>
+              <option value="3">Últimos 3 días</option>
+              <option value="7">Última semana</option>
+              <option value="30">Último mes</option>
+            </select>
           </div>
           <div>
             <label className="label">Experiencia máx. exigida</label>

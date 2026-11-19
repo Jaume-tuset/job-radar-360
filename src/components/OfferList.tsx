@@ -20,6 +20,27 @@ function extraIncome(o: OfferRow) {
   return { monthly: Math.round(hourly * AVAILABILITY.realisticExtraHoursMonth), hours: Math.ceil(600 / hourly) };
 }
 
+/** Datos extra de cada oferta: contrato, jornada, experiencia pedida y fecha de publicación. */
+function Facts({ o }: { o: OfferRow }) {
+  const exp = o.experience_years != null ? `pide ${o.experience_years} año${o.experience_years === 1 ? "" : "s"}` : o.seniority ? `nivel ${o.seniority}` : null;
+  const items = [o.contract_type, o.job_type ? truncate(o.job_type, 30) : null, exp].filter(Boolean) as string[];
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {items.map((t) => (
+        <span key={t} className="chip">{t}</span>
+      ))}
+      {o.published_at && <span className="chip text-faint">publicada {relDays(o.published_at)}</span>}
+    </div>
+  );
+}
+
+/** Ingreso bruto mensual si la fuente da salario (anual/12 o mensual directo). */
+function monthlyLine(o: OfferRow) {
+  if (o.salary_is_estimate || o.salary_monthly_min == null) return null;
+  const v = o.salary_monthly_max && o.salary_monthly_max !== o.salary_monthly_min ? `${fmtEur(o.salary_monthly_min)}–${fmtEur(o.salary_monthly_max)}` : fmtEur(o.salary_monthly_min);
+  return `≈ ${v}/mes bruto`;
+}
+
 export function OfferList({ offers, panel }: { offers: OfferRow[]; panel: Panel }) {
   return (
     <div className="card overflow-hidden">
@@ -57,6 +78,7 @@ export function OfferList({ offers, panel }: { offers: OfferRow[]; panel: Panel 
                     <OfferStatusTag s={o.status} />
                     <StatusPill s={uo?.status} />
                   </div>
+                  <Facts o={o} />
                 </td>
                 <td className="px-2 py-3 text-muted">
                   <div>{titleCase(place(o))}</div>
@@ -80,6 +102,7 @@ export function OfferList({ offers, panel }: { offers: OfferRow[]; panel: Panel 
                   ) : (
                     <div className="text-xs">
                       <Salary o={o} />
+                      {monthlyLine(o) && <div className="text-faint">{monthlyLine(o)}</div>}
                     </div>
                   )}
                 </td>
@@ -123,6 +146,7 @@ export function OfferList({ offers, panel }: { offers: OfferRow[]; panel: Panel 
                     <OfferLink o={o}>{o.title}</OfferLink>
                   </div>
                   <div className="text-xs text-muted">{o.company_name ?? "Empresa no publicada"}</div>
+                  <Facts o={o} />
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <ModalityBadge m={o.modality} />
                     <OfferStatusTag s={o.status} />

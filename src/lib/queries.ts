@@ -94,11 +94,16 @@ export async function fetchOffers(sb: SupabaseClient, panel: Panel, f: Filters, 
   if (f.country) q = q.or(`country.ilike.%${f.country.replace(/[%_,().]/g, "")}%,remote_region.ilike.%${f.country.replace(/[%_,().]/g, "")}%`);
   if (f.company) q = q.ilike("company_name", `%${f.company.replace(/[%_,()]/g, "")}%`);
   if (f.jobType) q = q.ilike("job_type", `%${f.jobType.replace(/[%_,()]/g, "")}%`);
-  if (f.contract) q = q.ilike("contract_type", `%${f.contract.replace(/[%_,()]/g, "")}%`);
+  if (f.contract === "freelance") q = q.or("track.eq.complementario,contract_type.ilike.%freelance%,contract_type.ilike.%autonomo%");
+  else if (f.contract) q = q.ilike("contract_type", `%${f.contract.replace(/[%_,()]/g, "")}%`);
   if (f.maxExp) q = q.or(`experience_years.is.null,experience_years.lte.${Number(f.maxExp)}`);
   if (f.tech) q = q.overlaps("technologies", f.tech.split(",").map((t) => t.trim().toLowerCase()));
   if (f.lang) q = q.contains("languages", [f.lang]);
   if (f.since) q = q.gte("detected_at", new Date(Date.now() - Number(f.since) * 86400000).toISOString());
+  // Publicada: fecha de publicación de la oferta (si la fuente la da); las que no la tienen se excluyen al filtrar.
+  if (f.pub) q = q.gte("published_at", new Date(Date.now() - Number(f.pub) * 86400000).toISOString());
+  // Tarifa mínima por hora (complementario): aproximada con 1.760 h/año.
+  if (f.minHourly) q = q.gte("salary_annual_max", Number(f.minHourly) * 1760);
   if (f.schedule) q = q.in("schedule_fit", f.schedule.split(","));
   if (f.q) q = q.textSearch("search_text", f.q.trim().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}.+#]/gu, "")).filter(Boolean).join(" & "), { config: "spanish" });
 

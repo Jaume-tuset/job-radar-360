@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FilterBar } from "@/components/FilterBar";
+import { RefreshBar } from "@/components/RefreshBar";
 import { OfferList } from "@/components/OfferList";
 import { Empty, PageHeader } from "@/components/ui";
 import { PANELS, fetchOffers, type Filters, type Panel } from "@/lib/queries";
@@ -13,7 +14,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const panel = (f.panel && f.panel in PANELS ? f.panel : "todas") as Panel;
   delete f.panel;
   const sb = await supabaseServer();
-  const { offers, count } = await fetchOffers(sb, panel, f);
+  const [{ offers, count }, { data: lastRun }] = await Promise.all([
+    fetchOffers(sb, panel, f),
+    sb.from("runs").select("finished_at, started_at, status").neq("status", "running").order("started_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
   const p = PANELS[panel];
   return (
     <>
@@ -29,6 +33,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </div>
+      <RefreshBar panel={panel} detectedAt={offers.map((o) => o.detected_at)} lastRunAt={lastRun?.finished_at ?? lastRun?.started_at ?? null} lastRunStatus={lastRun?.status ?? null} />
       <FilterBar panel={panel} f={f} count={count} />
       {panel === "complementario" && (
         <p className="mb-3 text-xs text-muted">
