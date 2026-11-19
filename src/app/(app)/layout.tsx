@@ -7,24 +7,32 @@ import { supabaseServer } from "@/lib/supabase/server";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const sb = await supabaseServer();
   const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  const { data: auth } = await sb.auth.getUser();
+  const email = auth.user?.email ?? "";
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1600px]">
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line px-3 py-4 md:flex">
-        <Link href="/" className="mb-5 flex items-center gap-2 px-2">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-panel/40 px-3 py-4 md:flex">
+        <Link href="/" className="mb-6 flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-panel-2/60">
           <Logo />
-          <span className="text-sm font-semibold tracking-tight">JOB RADAR 360</span>
+          <span>
+            <span className="block text-sm font-bold leading-tight tracking-tight">JOB RADAR 360</span>
+            <span className="block text-[11px] leading-tight text-faint">Tu radar personal</span>
+          </span>
         </Link>
         <Suspense>
           <SideNav />
         </Suspense>
-        <div className="mt-auto space-y-1 px-1">
-          <Link href="/notificaciones" className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm text-muted hover:text-fg">
+        <div className="mt-auto space-y-2 border-t border-line pt-3">
+          <Link href="/notificaciones" className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-panel-2/60 hover:text-fg">
             Notificaciones
             {!!count && <span className="rounded-full bg-accent-2 px-1.5 text-[11px] font-semibold text-white">{count}</span>}
           </Link>
-          <form action={signOut}>
-            <button className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-faint hover:text-fg">Cerrar sesión</button>
-          </form>
+          <div className="rounded-lg bg-panel-2/50 px-2.5 py-2">
+            <div className="truncate text-[11px] text-faint">{email}</div>
+            <form action={signOut}>
+              <button className="mt-0.5 text-xs text-muted underline-offset-2 hover:text-fg hover:underline">Cerrar sesión</button>
+            </form>
+          </div>
         </div>
       </aside>
       <div className="min-w-0 flex-1">

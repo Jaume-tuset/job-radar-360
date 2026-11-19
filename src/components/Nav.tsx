@@ -58,7 +58,7 @@ export function SideNav() {
         const open = items.some((i) => isActive(i.href));
         return (
           <details key={g.title} open={open} className="group rounded-lg">
-            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold uppercase tracking-wider text-faint hover:bg-panel-2/60 hover:text-fg">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-faint hover:bg-panel-2/60 hover:text-fg">
               {g.title}
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
             </summary>
@@ -67,7 +67,7 @@ export function SideNav() {
                 <Link
                   key={i.href}
                   href={i.href}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition ${isActive(i.href) ? "bg-panel-2 text-fg" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition ${isActive(i.href) ? "bg-accent/15 font-medium text-fg shadow-[inset_2px_0_0_var(--color-accent)]" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
                 >
                   <Icon d={i.icon} />
                   {i.label}
