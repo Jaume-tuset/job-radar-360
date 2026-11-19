@@ -27,7 +27,7 @@ function Block({ href, title, children }: { href: string; title: string; childre
 export default async function Inicio() {
   const sb = await supabaseServer();
   const active = () => sb.from("offers").select("id", { count: "exact", head: true }).in("status", ["activa", "no_verificada"]);
-  const [act, high, unread, applied, lastRun, prefsRow] = await Promise.all([
+  const [act, high, unread, applied, lastRunRes, prefsRow] = await Promise.all([
     active(),
     active().gte("score_total", 80),
     sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
@@ -35,6 +35,7 @@ export default async function Inicio() {
     sb.from("runs").select("status, started_at").neq("status", "running").order("started_at", { ascending: false }).limit(1).maybeSingle(),
     sb.from("preferences").select("data").maybeSingle(),
   ]);
+  const lastRun = lastRunRes.data;
   const prefs = mergePreferences(prefsRow.data?.data as Partial<Preferences> | null);
   const today = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 
