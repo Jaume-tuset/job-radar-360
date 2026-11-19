@@ -1,6 +1,6 @@
 # Estado del proyecto — 13-nov-2026
 
-Producción: https://job-radar-360.vercel.app (Vercel, equipo `jaume-developer`) · Supabase `job-radar-360` (Frankfurt, ref `kptvigcrjdnglwkytfjx`).
+Producción: https://jaume-life.vercel.app (Vercel, proyecto `jaume-life`, equipo `jaume-developer`) · Supabase `job-radar-360` (Frankfurt, ref `kptvigcrjdnglwkytfjx`).
 
 ## ✅ Completado y probado en producción
 - Esquema Supabase (0001–0003) con RLS, Vault (`app_url`, `cron_secret`) y 4 tareas pg_cron (15:00 Madrid + reintentos).
