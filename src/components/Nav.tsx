@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-const ITEMS = [
+const ITEM_LIST = [
   { href: "/", label: "Dashboard", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
   { href: "/ofertas?panel=presencial", label: "Presencial", icon: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" },
   { href: "/ofertas?panel=remoto", label: "Remoto", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
@@ -18,6 +18,16 @@ const ITEMS = [
   { href: "/perfil", label: "Perfil", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" },
   { href: "/configuracion", label: "Configuración", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" },
 ];
+
+/** Menú agrupado: cada grupo tiene un título y sus enlaces (por href). */
+const GROUPS: { title: string; hrefs: string[] }[] = [
+  { title: "Ofertas", hrefs: ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings"] },
+  { title: "Seguimiento", hrefs: ["/candidaturas", "/salarios", "/historial"] },
+  { title: "Mi perfil", hrefs: ["/cv", "/perfil", "/fuentes"] },
+  { title: "Sistema", hrefs: ["/configuracion"] },
+];
+const ITEMS = GROUPS.flatMap((g) => g.hrefs.map((h) => ITEM_LIST.find((i) => i.href === h)!)).filter(Boolean);
+
 const MOBILE = ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=complementario", "/candidaturas"];
 
 function Icon({ d }: { d: string }) {
@@ -41,16 +51,23 @@ function useIsActive() {
 export function SideNav() {
   const isActive = useIsActive();
   return (
-    <nav className="flex flex-col gap-0.5">
-      {ITEMS.map((i) => (
-        <Link
-          key={i.href}
-          href={i.href}
-          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${isActive(i.href) ? "bg-panel-2 text-fg" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
-        >
-          <Icon d={i.icon} />
-          {i.label}
-        </Link>
+    <nav className="flex flex-col gap-4">
+      {GROUPS.map((g) => (
+        <div key={g.title}>
+          <div className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{g.title}</div>
+          <div className="flex flex-col gap-0.5">
+            {g.hrefs.map((h) => ITEM_LIST.find((x) => x.href === h)).filter((x): x is (typeof ITEM_LIST)[number] => !!x).map((i) => (
+              <Link
+                key={i.href}
+                href={i.href}
+                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${isActive(i.href) ? "bg-panel-2 text-fg" : "text-muted hover:bg-panel-2/60 hover:text-fg"}`}
+              >
+                <Icon d={i.icon} />
+                {i.label}
+              </Link>
+            ))}
+          </div>
+        </div>
       ))}
     </nav>
   );
