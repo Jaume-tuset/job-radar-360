@@ -4,11 +4,16 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 const ITEM_LIST = [
+  { href: "/trabajo", label: "Dashboard de trabajo", icon: "M3 7h18v12H3zM9 7V5h6v2" },
+  { href: "/vida", label: "Vida", icon: "M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z" },
+  { href: "/objetivos", label: "Objetivos", icon: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z" },
+  { href: "/sistema", label: "Sistema", icon: "M4 6h16M4 12h16M4 18h16" },
+  { href: "/notificaciones", label: "Notificaciones", icon: "M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0" },
   { href: "/correo", label: "Correo", icon: "M3 6h18v12H3zM3 7l9 6 9-6" },
   { href: "/finanzas", label: "Finanzas", icon: "M3 20h18M6 16V9M11 16V5M16 16v-4" },
   { href: "/nevera", label: "Nevera y compra", icon: "M6 3h12v18H6zM6 10h12M10 6v1M10 13v2" },
   { href: "/redes", label: "Redes sociales", icon: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM12 8a4 4 0 100 8 4 4 0 000-8zM17.5 6.5h.01" },
-  { href: "/", label: "Dashboard", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
+  { href: "/", label: "Inicio", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
   { href: "/ofertas?panel=presencial", label: "Presencial", icon: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" },
   { href: "/ofertas?panel=remoto", label: "Remoto", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
   { href: "/ofertas?panel=hibrido", label: "Híbrido", icon: "M4 20V9l8-5 8 5v11M9 20v-6h6v6" },
@@ -25,13 +30,12 @@ const ITEM_LIST = [
 
 /** Menú agrupado: cada grupo tiene un título y sus enlaces (por href). */
 const GROUPS: { title: string; hrefs: string[] }[] = [
-  { title: "Ofertas", hrefs: ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings"] },
-  { title: "Seguimiento", hrefs: ["/candidaturas", "/salarios", "/historial"] },
-  { title: "Vida diaria", hrefs: ["/correo", "/finanzas", "/nevera", "/redes"] },
-  { title: "Mi perfil", hrefs: ["/cv", "/perfil", "/fuentes"] },
-  { title: "Sistema", hrefs: ["/configuracion"] },
+  { title: "Inicio", hrefs: ["/"] },
+  { title: "Vida", hrefs: ["/vida", "/correo", "/finanzas", "/nevera", "/redes"] },
+  { title: "Trabajo", hrefs: ["/trabajo", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=hibrido", "/ofertas?panel=complementario", "/ofertas?panel=castings", "/candidaturas", "/salarios", "/cv", "/perfil"] },
+  { title: "Objetivos", hrefs: ["/objetivos"] },
+  { title: "Sistema", hrefs: ["/notificaciones", "/historial", "/fuentes", "/configuracion"] },
 ];
-const ITEMS = GROUPS.flatMap((g) => g.hrefs.map((h) => ITEM_LIST.find((i) => i.href === h)!)).filter(Boolean);
 
 const MOBILE = ["/", "/ofertas?panel=presencial", "/ofertas?panel=remoto", "/ofertas?panel=complementario", "/candidaturas"];
 
@@ -86,30 +90,25 @@ export function SideNav() {
   );
 }
 
+/** Barra inferior del móvil: las cinco secciones generales. */
+const SECTIONS = [
+  { href: "/", label: "Inicio", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
+  { href: "/vida", label: "Vida", icon: "M12 21s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z" },
+  { href: "/trabajo", label: "Trabajo", icon: "M3 7h18v12H3zM9 7V5h6v2" },
+  { href: "/objetivos", label: "Objetivos", icon: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z" },
+  { href: "/sistema", label: "Sistema", icon: "M4 6h16M4 12h16M4 18h16" },
+];
+
 export function BottomNav() {
   const isActive = useIsActive();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      {ITEMS.filter((i) => MOBILE.includes(i.href)).map((i) => (
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {SECTIONS.map((i) => (
         <Link key={i.href} href={i.href} className={`flex flex-col items-center gap-0.5 py-2 text-[10px] ${isActive(i.href) ? "text-accent" : "text-muted"}`}>
           <Icon d={i.icon} />
-          {i.label === "Complementario" ? "Extra" : i.label === "Candidaturas" ? "Candid." : i.label}
+          {i.label}
         </Link>
       ))}
-      <details className="relative">
-        <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[10px] text-muted">
-          <Icon d="M4 6h16M4 12h16M4 18h16" />
-          Más
-        </summary>
-        <div className="absolute bottom-full right-1 mb-2 w-48 rounded-xl border border-line bg-panel p-1 shadow-2xl">
-          {ITEMS.filter((i) => !MOBILE.includes(i.href)).map((i) => (
-            <Link key={i.href} href={i.href} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-panel-2 hover:text-fg">
-              <Icon d={i.icon} />
-              {i.label}
-            </Link>
-          ))}
-        </div>
-      </details>
     </nav>
   );
 }
