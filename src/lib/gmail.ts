@@ -85,7 +85,18 @@ function toRow(m: Env): MailRow {
 }
 
 /** Lee correos de la bandeja de entrada y de enviados, y de la papelera (solo lectura). */
-export async function fetchMailbox(days = 14): Promise<{ inbox: MailRow[]; sent: MailRow[] }> {
+let cache: { at: number; days: number; data: { inbox: MailRow[]; sent: MailRow[] } } | null = null;
+const CACHE_MS = 120_000;
+
+/** Lee correos (bandeja y enviados). Guarda el resultado 2 minutos para que la página cargue rápido; "fresh" fuerza una lectura nueva. */
+export async function fetchMailbox(days = 14, fresh = false): Promise<{ inbox: MailRow[]; sent: MailRow[]; at: number }> {
+  if (!fresh && cache && cache.days === days && Date.now() - cache.at < CACHE_MS) return { ...cache.data, at: cache.at };
+  const data = await fetchMailboxRaw(days);
+  cache = { at: Date.now(), days, data };
+  return { ...data, at: cache.at };
+}
+
+async function fetchMailboxRaw(days: number): Promise<{ inbox: MailRow[]; sent: MailRow[] }> {
   const client = await connect();
   try {
     const boxes = await client.list();
@@ -105,8 +116,8 @@ export async function fetchMailbox(days = 14): Promise<{ inbox: MailRow[]; sent:
         lock.release();
       }
     };
-    const inbox = await readBox("INBOX", 150);
-    const sent = await readBox(sentPath, 150);
+    const inbox = await readBox("INBOX", 80);
+    const sent = await readBox(sentPath, 60);
     return { inbox, sent };
   } finally {
     await client.logout();
