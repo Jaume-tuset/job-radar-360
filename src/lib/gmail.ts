@@ -31,7 +31,9 @@ export function categorize(from: string, subject: string): MailCat {
   return "otros";
 }
 
-const AUTOMATED = /no-?reply|donotreply|notification|notificaci|mailer|bounce/i;
+const AUTOMATED = /no-?reply|donotreply|notification|notificaci|mailer|bounce|newsletter|novedades|boletin|boletín|marketing|news|promo|alertas|alerta|team@|hello@|welcome|info@|support@|clientes@|learning@|ofertas@|log@|noticias|digest|updates?@/i;
+/** Correos comerciales o automáticos: no se marcan como "pendientes de respuesta". */
+const PROMO_SUBJECT = /black friday|oferta|descuento|rebaja|promo|novedad|newsletter|webinar|curso|%|€|hoy|última oportunidad|te quedan|ya llega|prepárate|disponible|bienvenid|welcome|unsubscribe/i;
 
 function config() {
   const user = process.env.GMAIL_USER;
@@ -112,7 +114,9 @@ export function unanswered(inbox: MailRow[], sent: MailRow[], self: string): Mai
   }
   return inbox.filter((m) => {
     if (!m.fromAddress || m.fromAddress === self.toLowerCase()) return false;
-    if (AUTOMATED.test(m.fromAddress)) return false;
+    if (AUTOMATED.test(m.fromAddress) || AUTOMATED.test(m.from)) return false;
+    if (PROMO_SUBJECT.test(m.subject)) return false;
+    if (m.category === "ofertas" || m.category === "actualizaciones" || m.category === "social") return false;
     const last = replied.get(m.fromAddress) ?? 0;
     return new Date(m.date).getTime() > last;
   });
