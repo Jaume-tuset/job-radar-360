@@ -32,7 +32,7 @@ export function categorize(from: string, subject: string): MailCat {
   return "otros";
 }
 
-const AUTOMATED = /no-?reply|donotreply|notification|notificaci|mailer|bounce|newsletter|novedades|boletin|boletín|marketing|news|promo|alertas|alerta|team@|hello@|welcome|info@|support@|clientes@|learning@|ofertas@|log@|noticias|digest|updates?@/i;
+const AUTOMATED = /indeedapply|system@vercel|security|seguridad|no-?reply|donotreply|notification|notificaci|mailer|bounce|newsletter|novedades|boletin|boletín|marketing|news|promo|alertas|alerta|team@|hello@|welcome|info@|support@|clientes@|learning@|ofertas@|log@|noticias|digest|updates?@/i;
 /** Correos comerciales o automáticos: no se marcan como "pendientes de respuesta". */
 const PROMO_SUBJECT = /black friday|oferta|descuento|rebaja|promo|novedad|newsletter|webinar|curso|%|€|hoy|última oportunidad|te quedan|ya llega|prepárate|disponible|bienvenid|welcome|unsubscribe/i;
 
