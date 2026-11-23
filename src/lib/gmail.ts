@@ -13,6 +13,7 @@ export interface MailRow {
   subject: string;
   date: string;
   unread: boolean;
+  bulk: boolean;
   category: MailCat;
 }
 
@@ -54,7 +55,14 @@ async function connect() {
   return client;
 }
 
-type Env = { envelope?: { from?: { name?: string; address?: string }[]; to?: { name?: string; address?: string }[]; subject?: string; messageId?: string }; flags?: Set<string>; internalDate?: Date | string; uid: number };
+type Env = { envelope?: { from?: { name?: string; address?: string }[]; to?: { name?: string; address?: string }[]; subject?: string; messageId?: string }; flags?: Set<string>; internalDate?: Date | string; uid: number; headers?: Buffer | string };
+
+/** Boletines y envíos masivos: traen cabecera List-Unsubscribe o Precedence bulk/list. */
+function isBulk(h?: Buffer | string): boolean {
+  if (!h) return false;
+  const t = String(h);
+  return /^list-unsubscribe:/im.test(t) || /^precedence:s*(bulk|list|junk)/im.test(t);
+}
 
 function toRow(m: Env): MailRow {
   const from = m.envelope?.from?.[0];
@@ -71,6 +79,7 @@ function toRow(m: Env): MailRow {
     subject,
     date: new Date(m.internalDate ?? Date.now()).toISOString(),
     unread: !m.flags?.has("\Seen"),
+    bulk: isBulk(m.headers),
     category: categorize(fromTxt, subject),
   };
 }
@@ -89,7 +98,7 @@ export async function fetchMailbox(days = 14): Promise<{ inbox: MailRow[]; sent:
         const recent = uids.slice(-limit).reverse();
         const out: MailRow[] = [];
         if (recent.length) {
-          for await (const msg of client.fetch(recent, { envelope: true, flags: true, internalDate: true }, { uid: true })) out.push(toRow(msg as Env));
+          for await (const msg of client.fetch(recent, { envelope: true, flags: true, internalDate: true, headers: ["list-unsubscribe", "precedence"] }, { uid: true })) out.push(toRow(msg as Env));
         }
         return out;
       } finally {
@@ -115,6 +124,7 @@ export function unanswered(inbox: MailRow[], sent: MailRow[], self: string): Mai
   return inbox.filter((m) => {
     if (!m.fromAddress || m.fromAddress === self.toLowerCase()) return false;
     if (AUTOMATED.test(m.fromAddress) || AUTOMATED.test(m.from)) return false;
+    if (m.bulk) return false;
     if (PROMO_SUBJECT.test(m.subject)) return false;
     if (m.category === "ofertas" || m.category === "actualizaciones" || m.category === "social") return false;
     const last = replied.get(m.fromAddress) ?? 0;
