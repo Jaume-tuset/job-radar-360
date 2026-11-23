@@ -33,7 +33,12 @@ export async function fetchRecentMail(days = 14, limit = 150): Promise<MailRow[]
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) throw new Error("Falta configurar GMAIL_USER y GMAIL_APP_PASSWORD.");
   const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user, pass }, logger: false });
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (e) {
+    const err = e as { responseText?: string; message?: string; code?: string };
+    throw new Error(`IMAP: ${err.responseText ?? err.message ?? err.code ?? "error desconocido"}`);
+  }
   const out: MailRow[] = [];
   try {
     const lock = await client.getMailboxLock("INBOX", { readOnly: true });
