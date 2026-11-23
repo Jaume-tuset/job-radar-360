@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ReplyButton, TrashButton } from "@/components/MailActions";
 
 /** Acciones de un correo recibido: responder y borrar (a la papelera). */

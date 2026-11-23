@@ -161,3 +161,37 @@ export async function trashMail(uid: number) {
     await client.logout();
   }
 }
+
+/** Abre un correo completo (texto), de la bandeja de entrada o de enviados. Solo lectura. */
+export async function readMessage(box: "INBOX" | "sent", uid: number) {
+  const { simpleParser } = await import("mailparser");
+  const client = await connect();
+  try {
+    let path = "INBOX";
+    if (box === "sent") {
+      const boxes = await client.list();
+      path = boxes.find((b) => b.specialUse === "\Sent")?.path ?? "[Gmail]/Enviados";
+    }
+    const lock = await client.getMailboxLock(path, { readOnly: true });
+    try {
+      const msg = await client.fetchOne(String(uid), { source: true, envelope: true }, { uid: true });
+      if (!msg || !msg.source) return null;
+      const parsed = await simpleParser(msg.source);
+      const text = parsed.text?.trim() || (parsed.html ? String(parsed.html).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\n{3,}/g, "\n\n").trim() : "(Este correo no tiene texto)");
+      return {
+        subject: parsed.subject ?? "(sin asunto)",
+        from: parsed.from?.text ?? "",
+        to: parsed.to ? (Array.isArray(parsed.to) ? parsed.to.map((t) => t.text).join(", ") : parsed.to.text) : "",
+        date: parsed.date ? parsed.date.toISOString() : new Date().toISOString(),
+        messageId: parsed.messageId ?? "",
+        fromAddress: (parsed.from?.value?.[0]?.address ?? "").toLowerCase(),
+        text,
+        attachments: parsed.attachments.map((a) => ({ name: a.filename ?? "archivo", size: a.size })),
+      };
+    } finally {
+      lock.release();
+    }
+  } finally {
+    await client.logout();
+  }
+}

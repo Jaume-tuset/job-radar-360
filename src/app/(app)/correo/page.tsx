@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MailButtons } from "@/components/MailButtons";
 import { PageHeader, relDays } from "@/components/ui";
 import { fetchMailbox, unanswered, type MailCat, type MailRow } from "@/lib/gmail";
@@ -60,7 +61,7 @@ export default async function Correo() {
                 {waiting.slice(0, 30).map((m) => (
                   <li key={m.uid} className="space-y-2 p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className={`min-w-0 truncate text-sm ${m.unread ? "font-semibold" : ""}`}>{m.subject}</span>
+                      <Link href={"/correo/mensaje/INBOX/" + m.uid} className={"min-w-0 truncate text-sm hover:text-accent " + (m.unread ? "font-semibold" : "")}>{m.subject}</Link>
                       <span className="text-xs text-faint">{relDays(m.date)}</span>
                     </div>
                     <div className="truncate text-xs text-muted">{m.from}</div>
@@ -87,7 +88,7 @@ export default async function Correo() {
                       {list.slice(0, 10).map((r) => (
                         <li key={r.uid} className="flex items-start gap-2 py-2">
                           <div className="min-w-0 flex-1">
-                            <div className={`truncate ${r.unread ? "font-semibold" : ""}`}>{r.subject}</div>
+                            <Link href={"/correo/mensaje/INBOX/" + r.uid} className={"block truncate hover:text-accent " + (r.unread ? "font-semibold" : "")}>{r.subject}</Link>
                             <div className="truncate text-xs text-muted">{r.from} · {relDays(r.date)}</div>
                           </div>
                           <MailButtons uid={r.uid} to={r.fromAddress} subject={r.subject} messageId={r.messageId} compact />
@@ -108,7 +109,7 @@ export default async function Correo() {
               <ul className="card divide-y divide-line text-sm">
                 {sent.slice(0, 30).map((m) => (
                   <li key={m.uid} className="flex flex-wrap items-baseline justify-between gap-2 p-3">
-                    <span className="min-w-0 truncate">{m.subject}</span>
+                    <Link href={"/correo/mensaje/sent/" + m.uid} className="min-w-0 truncate hover:text-accent">{m.subject}</Link>
                     <span className="truncate text-xs text-muted">a {m.to} · {relDays(m.date)}</span>
                   </li>
                 ))}
