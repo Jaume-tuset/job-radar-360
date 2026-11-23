@@ -19,7 +19,7 @@ export default function Vida() {
           <Link key={a.href} href={a.href} className="card block p-5 transition hover:border-accent/50">
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-sm font-semibold">{a.title}</h2>
-              <span className={`chip ${["/salud", "/gym"].includes(a.href) ? "text-good" : "text-warn"}`}>{["/salud", "/gym"].includes(a.href) ? "disponible" : "pendiente de activar"}</span>
+              <span className={`chip ${["/salud", "/gym", "/correo"].includes(a.href) ? "text-good" : "text-warn"}`}>{["/salud", "/gym", "/correo"].includes(a.href) ? "disponible" : "pendiente de activar"}</span>
             </div>
             <p className="text-sm text-muted">{a.desc}</p>
           </Link>
