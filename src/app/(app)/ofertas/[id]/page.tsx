@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { NotesForm } from "@/components/NotesForm";
+import { ApplyPrep } from "@/components/ApplyPrep";
+import { buildLetter } from "@/lib/apply";
+import { defaultCv, parseCv } from "@/lib/cv";
 import { FavButton, StatusSelect } from "@/components/OfferActions";
 import { FitBadge, ModalityBadge, OfferStatusTag, Salary, ScoreBadge, fmtDate } from "@/components/ui";
 import type { OfferRow } from "@/lib/queries";
@@ -28,6 +31,8 @@ export default async function OfferDetail({ params }: { params: Promise<{ id: st
     sb.from("application_events").select("created_at, status, note").eq("offer_id", id).order("created_at", { ascending: false }).limit(50),
   ]);
   if (!data) notFound();
+  const { data: cvRow } = await sb.from("cv_profiles").select("data").maybeSingle();
+  const cv = parseCv(cvRow?.data) ?? defaultCv();
   const o = data as OfferRow & { description: string; tags: string[]; times_republished: number };
   const uo = o.user_offers?.[0];
   const bars: [string, number, number][] = [
@@ -131,6 +136,23 @@ export default async function OfferDetail({ params }: { params: Promise<{ id: st
       </div>
 
       <div className="space-y-5">
+        <div className="card p-5">
+          <h2 className="mb-3 text-sm font-semibold">Preparar candidatura</h2>
+          <ApplyPrep
+            alreadySent={uo?.status === "enviada" || uo?.status === "entrevista" || uo?.status === "contratado"}
+            d={{
+              offerId: o.id,
+              offerUrl: o.url,
+              name: cv.personal.name,
+              email: cv.personal.email,
+              phone: cv.personal.phone,
+              city: cv.personal.city,
+              headline: cv.personal.headline,
+              cvHref: "/cv",
+              letter: buildLetter({ name: cv.personal.name, title: o.title, company: o.company_name, technologies: o.technologies, english: o.languages.includes("inglés") && !o.languages.includes("español") }),
+            }}
+          />
+        </div>
         <div className="card p-5">
           <h2 className="mb-3 text-sm font-semibold">Ficha</h2>
           <dl className="space-y-2 text-sm">

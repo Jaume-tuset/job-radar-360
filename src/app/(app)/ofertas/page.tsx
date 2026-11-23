@@ -34,6 +34,12 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
         ))}
       </div>
       <RefreshBar panel={panel} detectedAt={offers.map((o) => o.detected_at)} lastRunAt={lastRun?.finished_at ?? lastRun?.started_at ?? null} lastRunStatus={lastRun?.status ?? null} />
+      {panel === "remoto" && (
+        <div className="mb-3 flex flex-wrap gap-2 text-sm">
+          <Link href="/ofertas?panel=remoto" className={`chip ${!f.tech ? "text-fg" : ""}`}>Todas las remotas</Link>
+          <Link href="/ofertas?panel=remoto&tech=wordpress" className={`chip ${f.tech === "wordpress" ? "border-accent/60 text-accent" : ""}`}>Solo WordPress</Link>
+        </div>
+      )}
       <FilterBar panel={panel} f={f} count={count} />
       {panel === "complementario" && (
         <p className="mb-3 text-xs text-muted">

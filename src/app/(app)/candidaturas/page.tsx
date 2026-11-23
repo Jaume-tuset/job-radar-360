@@ -1,3 +1,4 @@
+import { RefreshButton } from "@/components/RefreshButton";
 import Link from "next/link";
 import { FavButton, StatusSelect } from "@/components/OfferActions";
 import { Empty, ModalityBadge, PageHeader, Salary, ScoreBadge, fmtDate } from "@/components/ui";
@@ -33,6 +34,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Candidaturas" desc="Seguimiento de todas tus solicitudes y ofertas guardadas.">
+        <RefreshButton />
         <div className="flex gap-2">
           <Link href="/candidaturas" className={`btn ${!f ? "border-accent/60" : ""}`}>Todas</Link>
           <Link href="/candidaturas?f=favoritas" className={`btn ${f === "favoritas" ? "border-accent/60" : ""}`}>Favoritas</Link>
