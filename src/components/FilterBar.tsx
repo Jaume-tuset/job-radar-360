@@ -160,13 +160,27 @@ export function FilterBar({ panel, f, count }: { panel: Panel; f: Filters; count
             </select>
           </div>
           <div>
-            <label className="label">Experiencia máx. exigida</label>
+            <label className="label">Experiencia mínima exigida</label>
+            <select name="minExp" defaultValue={f.minExp ?? ""} className="input">
+              <option value="">Cualquiera</option>
+              <option value="0">Sin experiencia (0 años)</option>
+              <option value="1">1 año</option>
+              <option value="2">2 años</option>
+              <option value="3">3 años</option>
+              <option value="4">4 años</option>
+              <option value="5">5 años o más</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Experiencia máxima exigida</label>
             <select name="maxExp" defaultValue={f.maxExp ?? ""} className="input">
               <option value="">Cualquiera</option>
-              <option value="1">≤ 1 año</option>
-              <option value="2">≤ 2 años</option>
-              <option value="3">≤ 3 años</option>
-              <option value="5">≤ 5 años</option>
+              <option value="0">Sin experiencia (0 años)</option>
+              <option value="1">1 año</option>
+              <option value="2">2 años</option>
+              <option value="3">3 años</option>
+              <option value="4">4 años</option>
+              <option value="5">5 años o más</option>
             </select>
           </div>
           <div>

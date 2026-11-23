@@ -96,7 +96,8 @@ export async function fetchOffers(sb: SupabaseClient, panel: Panel, f: Filters, 
   if (f.jobType) q = q.ilike("job_type", `%${f.jobType.replace(/[%_,()]/g, "")}%`);
   if (f.contract === "freelance") q = q.or("track.eq.complementario,contract_type.ilike.%freelance%,contract_type.ilike.%autonomo%");
   else if (f.contract) q = q.ilike("contract_type", `%${f.contract.replace(/[%_,()]/g, "")}%`);
-  if (f.maxExp) q = q.or(`experience_years.is.null,experience_years.lte.${Number(f.maxExp)}`);
+  if (f.maxExp !== undefined && f.maxExp !== "") q = q.or(`experience_years.is.null,experience_years.lte.${Number(f.maxExp)}`);
+  if (f.minExp !== undefined && f.minExp !== "") q = q.or(`experience_years.is.null,experience_years.gte.${Number(f.minExp)}`);
   if (f.tech) q = q.overlaps("technologies", f.tech.split(",").map((t) => t.trim().toLowerCase()));
   if (f.lang) q = q.contains("languages", [f.lang]);
   if (f.since) q = q.gte("detected_at", new Date(Date.now() - Number(f.since) * 86400000).toISOString());
