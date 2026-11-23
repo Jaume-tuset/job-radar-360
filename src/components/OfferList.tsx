@@ -1,5 +1,6 @@
 import { AVAILABILITY } from "@/lib/profile";
-import { progLangs } from "@/lib/apply";
+import { experienceVerdict, progLangs } from "@/lib/apply";
+import { devExperienceYears } from "@/lib/profile";
 import type { OfferRow, Panel } from "@/lib/queries";
 import { FavButton, StatusSelect } from "./OfferActions";
 import { FitBadge, ModalityBadge, OfferLink, OfferStatusTag, Salary, ScoreBadge, SourceLink, StatusPill, fmtEur, relDays } from "./ui";
@@ -24,8 +25,8 @@ function extraIncome(o: OfferRow) {
 /** Datos extra de cada oferta: contrato, jornada, experiencia pedida y fecha de publicación. */
 function Facts({ o }: { o: OfferRow }) {
   const langs = progLangs(o.technologies);
-  const exp = o.experience_years != null ? `pide ${o.experience_years} año${o.experience_years === 1 ? "" : "s"}` : o.seniority ? `nivel ${o.seniority}` : null;
-  const items = [o.contract_type, o.job_type ? truncate(o.job_type, 30) : null, exp].filter(Boolean) as string[];
+  const verdict = experienceVerdict(o, devExperienceYears());
+  const items = [o.contract_type, o.job_type ? truncate(o.job_type, 30) : null].filter(Boolean) as string[];
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {items.map((t) => (
@@ -34,6 +35,7 @@ function Facts({ o }: { o: OfferRow }) {
       {langs.map((t) => (
         <span key={`l-${t}`} className="chip text-info">{t}</span>
       ))}
+      <span className={`chip ${verdict.tone}`}>{verdict.label}</span>
       {o.published_at && <span className="chip text-faint">publicada {relDays(o.published_at)}</span>}
     </div>
   );

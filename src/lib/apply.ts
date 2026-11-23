@@ -18,3 +18,13 @@ export function buildLetter(p: { name: string; title: string; company: string | 
   }
   return `Hola, me llamo ${who}. Me interesa la posición de ${p.title} en ${co}.\n\nSoy desarrollador web full stack junior-intermedio con experiencia real en ${list}, incluyendo webs corporativas, e-commerce y migración de datos. Mi nivel de inglés es B2 y estoy disponible para trabajar en remoto desde España.\n\nQuedo a vuestra disposición para hablar. Gracias por vuestro tiempo.\n\nUn saludo,\n${who}`;
 }
+
+/** Veredicto de experiencia: compara lo que pide la oferta con tu experiencia real como desarrollador. */
+export function experienceVerdict(o: { experience_years: number | null; seniority: string | null }, mine: number): { label: string; tone: string } {
+  const mineTxt = `${mine.toFixed(1).replace(".", ",")} años`;
+  if (o.seniority === "senior" || o.seniority === "lead") return { label: `No: pide nivel ${o.seniority === "lead" ? "liderazgo" : "senior"} (tienes ~${mineTxt})`, tone: "text-bad" };
+  if (o.experience_years == null) return { label: `Experiencia no publicada: revisa la oferta (tienes ~${mineTxt})`, tone: "text-warn" };
+  if (o.experience_years <= mine + 0.5) return { label: `Sí: pide ${o.experience_years} año${o.experience_years === 1 ? "" : "s"}, cumples (tienes ~${mineTxt})`, tone: "text-good" };
+  if (o.experience_years <= mine + 1.5) return { label: `Quizá: pide ${o.experience_years} años, te faltan ~${Math.ceil(o.experience_years - mine)} (tienes ~${mineTxt})`, tone: "text-warn" };
+  return { label: `No: pide ${o.experience_years} años (tienes ~${mineTxt})`, tone: "text-bad" };
+}

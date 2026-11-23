@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { NotesForm } from "@/components/NotesForm";
 import { ApplyPrep } from "@/components/ApplyPrep";
-import { buildLetter } from "@/lib/apply";
+import { buildLetter, experienceVerdict } from "@/lib/apply";
+import { devExperienceYears } from "@/lib/profile";
 import { defaultCv, parseCv } from "@/lib/cv";
 import { FavButton, StatusSelect } from "@/components/OfferActions";
 import { FitBadge, ModalityBadge, OfferStatusTag, Salary, ScoreBadge, fmtDate } from "@/components/ui";
@@ -66,6 +67,7 @@ export default async function OfferDetail({ params }: { params: Promise<{ id: st
     ["Neto mensual estimado", o.net_monthly_estimate ? `≈ ${o.net_monthly_estimate.toLocaleString("es-ES")} € (estimación: soltero, sin hijos, escala general)` : <span className="text-faint">No calculable</span>],
     ["Tecnologías", o.technologies.length ? o.technologies.join(", ") : NP],
     ["Experiencia exigida", o.experience_years != null ? `${o.experience_years} años` : o.seniority ? `Nivel ${o.seniority}` : NP],
+    ["¿Puedes aplicar?", <span key="v" className={experienceVerdict(o, devExperienceYears()).tone}>{experienceVerdict(o, devExperienceYears()).label}</span>],
     ["Idiomas", o.languages.length ? o.languages.join(", ") : NP],
     ["Horario", o.schedule ?? NP],
     ["Compatibilidad horaria", <FitBadge key="f" f={o.schedule_fit} />],
