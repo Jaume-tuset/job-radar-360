@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LinesForm, PhotoUpload, QtyControls, RemoveButton } from "@/components/PantryPanel";
+import { LinesForm, QtyControls, RemoveButton } from "@/components/PantryPanel";
+import { PhotoReview } from "@/components/PhotoReview";
 import { PageHeader, fmtDate } from "@/components/ui";
 import { expiry, shoppingList, type PantryRow } from "@/lib/pantry";
 import { requireUser } from "@/lib/supabase/server";
@@ -99,8 +100,8 @@ export default async function Nevera() {
 
           <section className="card p-5">
             <h2 className="mb-1 text-sm font-semibold">Escanear por foto</h2>
-            <p className="mb-3 text-xs text-muted">Sube la foto de un producto y ponle nombre. Después añade cantidad y caducidad.</p>
-            <PhotoUpload userId={user.id} />
+            <p className="mb-3 text-xs text-muted">Haz una foto a la nevera o a la compra. La IA propone los productos, cantidades y caducidades; tú revisas y guardas.</p>
+            <PhotoReview userId={user.id} />
           </section>
 
           <section className="card p-5">
