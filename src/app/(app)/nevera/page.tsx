@@ -27,8 +27,11 @@ function Table({ title, rows, today }: { title: string; rows: PantryRow[]; today
             const low = Number(p.quantity) < Number(p.min_qty);
             return (
               <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                {p.photo_path && (
+                  <img src={`/api/nevera/foto?path=${encodeURIComponent(p.photo_path)}`} alt="" className="h-12 w-12 shrink-0 rounded bg-panel-2 object-cover" loading="lazy" />
+                )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{p.name}</div>
+                  <div className="truncate text-sm font-medium">{p.name}{p.brand ? <span className="text-faint"> · {p.brand}</span> : null}</div>
                   <div className="text-xs text-faint">
                     mínimo {Number(p.min_qty)} {p.unit}
                     {p.expires_on ? ` · caduca ${fmtDate(p.expires_on)}` : ""}
@@ -50,7 +53,7 @@ function Table({ title, rows, today }: { title: string; rows: PantryRow[]; today
 
 export default async function Nevera() {
   const { sb, user } = await requireUser();
-  const { data } = await sb.from("pantry_items").select("id, name, is_fixed, quantity, unit, min_qty, expires_on, price, photo_path").order("name");
+  const { data } = await sb.from("pantry_items").select("id, name, brand, is_fixed, quantity, unit, min_qty, expires_on, price, photo_path").order("name");
   const items = (data ?? []) as PantryRow[];
   const today = new Date();
   const fixed = items.filter((p) => p.is_fixed);

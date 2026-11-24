@@ -8,6 +8,7 @@ export interface PantryRow {
   expires_on: string | null;
   price: number | null;
   photo_path: string | null;
+  brand?: string | null;
 }
 
 export type Expiry = "caducado" | "pronto" | "ok" | "sin_fecha";
