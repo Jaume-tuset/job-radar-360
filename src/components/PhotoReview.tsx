@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { analyzePantryPhoto, savePantryItems } from "@/app/nevera-actions";
+import { savePantryItems } from "@/app/nevera-actions";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 const CATS: [string, string][] = [
@@ -55,16 +55,17 @@ export function PhotoReview({ userId }: { userId: string }) {
         setUploadPath(p);
       }
       setBusy("La IA está mirando la foto…");
-      const r = await analyzePantryPhoto(p, force);
-      if ("duplicate" in r && r.duplicate) {
-        setDup(`Ya analizaste esta misma foto el ${new Date(r.previousAt).toLocaleDateString("es-ES")}. ¿Quieres repetir el análisis?`);
+      const res = await fetch("/api/nevera/analizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, force }) });
+      const r = (await res.json()) as { duplicate?: boolean; previousAt?: string; error?: string; scanId?: string | null; originalPath?: string | null; items?: unknown[] };
+      if (r.duplicate) {
+        setDup(`Ya analizaste esta misma foto el ${new Date(r.previousAt ?? Date.now()).toLocaleDateString("es-ES")}. ¿Quieres repetir el análisis?`);
         return;
       }
-      if ("error" in r && r.error) throw new Error(r.error);
+      if (r.error) throw new Error(r.error);
       setScanId(r.scanId ?? null);
       setOriginalPath(r.originalPath ?? null);
       setUploadPath(null);
-      const list = (r.items ?? []) as unknown as Draft[];
+      const list = (r.items ?? []) as Draft[];
       setItems(list);
       if (!list.length) setMsg({ error: "No he visto productos en la foto. Prueba con otra." });
     } catch (e) {
