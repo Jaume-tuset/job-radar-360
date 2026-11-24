@@ -73,7 +73,10 @@ export async function analyzePhoto(base64: string, mimeType: string): Promise<De
     signal: AbortSignal.timeout(60000),
   });
   if (res.status === 429) throw new Error("Gemini tiene el límite de peticiones alcanzado en este momento. Inténtalo más tarde o añade los productos a mano.");
-  if (!res.ok) throw new Error(`Gemini no responde (código ${res.status}). Puedes añadir los productos a mano.`);
+  if (!res.ok) {
+    const detail = (await res.text()).replace(/s+/g, " ").slice(0, 220);
+    throw new Error(`Gemini devolvió ${res.status} (modelo ${MODEL()}): ${detail}`);
+  }
   const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "[]";
   let parsed: unknown;
