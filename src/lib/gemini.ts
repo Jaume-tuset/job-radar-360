@@ -70,7 +70,7 @@ export async function analyzePhoto(base64: string, mimeType: string): Promise<De
       contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: base64 } }] }],
       generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.1 },
     }),
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(40000),
   });
   if (res.status === 429) throw new Error("Gemini tiene el límite de peticiones alcanzado en este momento. Inténtalo más tarde o añade los productos a mano.");
   if (!res.ok) {
