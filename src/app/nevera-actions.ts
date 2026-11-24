@@ -97,8 +97,9 @@ export async function analyzePantryPhoto(path: string, force = false) {
     // Original completa: se conserva siempre en su carpeta del análisis.
     const fileName = path.split("/").pop() ?? "foto.jpg";
     const originalPath = `${user.id}/originals/${scanId}/${fileName}`;
-    const { error: mvErr } = await sb.storage.from("nevera").move(path, originalPath);
-    if (mvErr) throw new Error("No se pudo guardar la foto original.");
+    const { error: cpErr } = await sb.storage.from("nevera").copy(path, originalPath);
+    if (cpErr) throw new Error("No se pudo guardar la foto original: " + cpErr.message);
+    await sb.storage.from("nevera").remove([path]);
     const meta = await (await import("sharp")).default(buf).metadata();
     await sb.from("pantry_photos").insert({ user_id: user.id, scan_id: scanId, kind: "original", storage_path: originalPath, width: meta.width ?? null, height: meta.height ?? null });
 
