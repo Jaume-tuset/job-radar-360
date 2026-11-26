@@ -28,17 +28,21 @@ export async function fetchJson<T>(url: string, init: RequestInit = {}, opts: { 
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…", eacute: "é", aacute: "á", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ", uuml: "ü", agrave: "à", egrave: "è", ccedil: "ç", iexcl: "¡", iquest: "¿" };
+
+/** Decodifica entidades HTML en una sola pasada (así "&amp;lt;" queda como "&lt;", no como "<"). */
+export function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&([a-z]+);/gi, (m, n: string) => NAMED[n.toLowerCase()] ?? m);
+}
+
 export function stripHtml(html: string | null | undefined): string {
   if (!html) return "";
-  return html
+  return decodeEntities(html
     .replace(/<(br|\/p|\/li|\/h\d)[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#39;|&rsquo;/g, "'")
-    .replace(/&quot;/g, '"')
+    .replace(/<[^>]+>/g, " "))
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim();
