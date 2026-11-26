@@ -89,7 +89,7 @@ export async function notifyRun(sb: SupabaseClient, r: RunInfo) {
     const top = newOnes.filter((o) => o.score.total >= 70).slice(0, 10);
     const html = `
       <div style="font-family:system-ui,sans-serif;max-width:640px">
-        <h2 style="margin:0 0 8px">JOB RADAR 360</h2>
+        <h2 style="margin:0 0 8px">JAUME-LIFE</h2>
         ${notes.map((x) => `<p style="margin:6px 0"><b>${esc(x.title)}</b><br><span style="color:#555;white-space:pre-line">${esc(x.body)}</span></p>`).join("")}
         ${top.length ? `<h3>Mejores nuevas</h3><ul>${top.map((o) => `<li><a href="${esc(o.url)}">${esc(o.title)}</a> — ${esc(o.company ?? "")} · ${o.score.total}% ${esc(o.score.label)} · ${o.modality}</li>`).join("")}</ul>` : ""}
         <p><a href="${env.appUrl()}">Abrir el dashboard</a></p>

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Job Radar 360",
-    short_name: "Job Radar",
+    name: "JAUME-LIFE",
+    short_name: "JAUME-LIFE",
     description: "Radar personal de empleo",
     start_url: "/",
     display: "standalone",

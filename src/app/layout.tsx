@@ -6,11 +6,11 @@ import { SwRegister } from "@/components/SwRegister";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "Job Radar 360", template: "%s · Job Radar 360" },
+  title: { default: "JAUME-LIFE", template: "%s · JAUME-LIFE" },
   description: "Radar personal de empleo",
   manifest: "/manifest.webmanifest",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Job Radar", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "JAUME-LIFE", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 

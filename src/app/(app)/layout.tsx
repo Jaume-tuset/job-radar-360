@@ -59,11 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
 function Logo() {
   return (
-    <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden>
-      <circle cx="16" cy="16" r="14" fill="none" stroke="#5b7cf0" strokeWidth="2" opacity=".5" />
-      <circle cx="16" cy="16" r="8" fill="none" stroke="#7c9cff" strokeWidth="2" opacity=".8" />
-      <path d="M16 16 L27 9" stroke="#3ecf8e" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="16" cy="16" r="2.4" fill="#e7e9ee" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icons/logo.svg" alt="" className="h-6 w-6" />
   );
 }

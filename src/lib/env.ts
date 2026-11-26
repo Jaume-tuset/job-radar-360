@@ -12,7 +12,7 @@ export const env = {
   ownerEmail: () => need("OWNER_EMAIL"),
   appUrl: () => process.env.APP_URL ?? "http://localhost:3000",
   resendKey: () => process.env.RESEND_API_KEY ?? null,
-  mailFrom: () => process.env.MAIL_FROM ?? "Job Radar 360 <onboarding@resend.dev>",
+  mailFrom: () => process.env.MAIL_FROM ?? "JAUME-LIFE <onboarding@resend.dev>",
   vapidPublic: () => process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
   vapidPrivate: () => process.env.VAPID_PRIVATE_KEY ?? null,
 };

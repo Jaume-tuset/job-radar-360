@@ -9,7 +9,7 @@ export default function Login() {
     <div className="grid min-h-dvh place-items-center px-4">
       <form action={action} className="card w-full max-w-sm space-y-4 p-6">
         <div>
-          <h1 className="text-lg font-semibold">JOB RADAR 360</h1>
+          <img src="/icons/logo.svg" alt="" width={44} height={44} className="mx-auto mb-2 block" /><h1 className="text-center text-lg font-semibold">JAUME-LIFE</h1>
           <p className="text-sm text-muted">Acceso privado</p>
         </div>
         <div>
