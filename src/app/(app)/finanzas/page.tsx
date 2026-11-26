@@ -36,6 +36,7 @@ export default async function Finanzas() {
   return (
     <>
       <PageHeader title="Finanzas" desc="Importa tus extractos de las dos cuentas, mira cómo avanzas y recibe recomendaciones generales.">
+        <Link href="/finanzas/extractos" className="btn-primary">Dashboard privado (extractos)</Link>
         <Link href="/api/finanzas/export" className="btn">Exportar todo (Excel)</Link>
         <Link href="/api/finanzas/export?account=1" className="btn">Cuenta 1</Link>
         <Link href="/api/finanzas/export?account=2" className="btn">Cuenta 2</Link>
