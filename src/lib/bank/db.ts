@@ -26,7 +26,14 @@ export interface TransactionRow {
   transferOverride: boolean | null;
 }
 
-/** Registro de cada importación. No guarda el archivo original. */
+/** Archivo original (CSV/Excel) de cada importación, para poder volver a revisarlo. */
+export interface ImportFileRow {
+  importId: string;
+  fileName: string;
+  blob: Blob;
+}
+
+/** Registro de cada importación. El archivo original va aparte, en importFiles. */
 export interface ImportRow {
   id: string;
   accountId: AccountId;
@@ -76,6 +83,7 @@ export class BankDb extends Dexie {
   balanceSnapshots!: Table<BalanceSnapshotRow, string>;
   budgets!: Table<BudgetRow, string>;
   savingsGoals!: Table<SavingsGoalRow, string>;
+  importFiles!: Table<ImportFileRow, string>;
 
   constructor() {
     super("taskflow-finanzas-local");
@@ -88,6 +96,7 @@ export class BankDb extends Dexie {
       budgets: "id, category",
       savingsGoals: "id",
     });
+    this.version(2).stores({ importFiles: "importId" });
   }
 }
 
@@ -128,11 +137,12 @@ export async function ensureSeeds(db: BankDb): Promise<void> {
 
 /** Borra todos los datos financieros locales. */
 export async function wipeAll(db: BankDb): Promise<void> {
-  await db.transaction("rw", [db.accounts, db.transactions, db.imports, db.categories, db.balanceSnapshots, db.budgets, db.savingsGoals], async () => {
+  await db.transaction("rw", [db.accounts, db.transactions, db.imports, db.importFiles, db.categories, db.balanceSnapshots, db.budgets, db.savingsGoals], async () => {
     await Promise.all([
       db.accounts.clear(),
       db.transactions.clear(),
       db.imports.clear(),
+      db.importFiles.clear(),
       db.categories.clear(),
       db.balanceSnapshots.clear(),
       db.budgets.clear(),

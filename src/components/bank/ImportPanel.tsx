@@ -10,6 +10,7 @@ import { cellText } from "@/lib/bank/table";
 
 interface Active {
   bank: AccountId;
+  file: File;
   fileName: string;
   format: "csv" | "xlsx";
   rows: Rows;
@@ -51,6 +52,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
       const headerRow = res.report.headerRow ?? 0;
       const next: Active = {
         bank,
+        file,
         fileName: file.name,
         format: kind,
         rows,
@@ -127,6 +129,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
       const rec = await commitImport({
         accountId: active.parserId,
         fileName: active.fileName,
+        file: active.file,
         format: active.format,
         read: active.report.transactions.length,
         invalid: active.report.invalid.length,

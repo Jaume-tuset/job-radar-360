@@ -1,4 +1,4 @@
-import { bankDb, ensureSeeds, type BankDb, type ImportRow, type TransactionRow } from "./db";
+import { bankDb, ensureSeeds, type BankDb, type ImportFileRow, type ImportRow, type TransactionRow } from "./db";
 import { buildKeys, planImport, type ExistingKey, type ImportPlan, type NewTransaction } from "./dedupe";
 import type { Row } from "./analytics";
 import type { AccountId, ParsedTransaction } from "./model";
@@ -29,6 +29,8 @@ export async function previewImport(accountId: AccountId, parsed: ParsedTransact
 export interface CommitInput {
   accountId: AccountId;
   fileName: string;
+  /** Archivo original, que se guarda tal cual para poder revisarlo después. */
+  file: File;
   format: "csv" | "xlsx";
   read: number;
   invalid: number;
@@ -41,7 +43,7 @@ export interface CommitInput {
   periodTo: string | null;
 }
 
-/** Guarda la importación en una sola transacción de IndexedDB. Sin archivo original. */
+/** Guarda la importación (movimientos, registro y archivo original) en una sola transacción de IndexedDB. */
 export async function commitImport(input: CommitInput): Promise<ImportRow> {
   const db: BankDb = bankDb();
   await ensureSeeds(db);
@@ -90,12 +92,35 @@ export async function commitImport(input: CommitInput): Promise<ImportRow> {
     balanceCents,
   }));
 
-  await db.transaction("rw", [db.transactions, db.imports, db.balanceSnapshots], async () => {
+  const fileRow: ImportFileRow = { importId, fileName: record.fileName, blob: input.file };
+
+  await db.transaction("rw", [db.transactions, db.imports, db.importFiles, db.balanceSnapshots], async () => {
     for (let i = 0; i < txRows.length; i += 500) await db.transactions.bulkAdd(txRows.slice(i, i + 500));
     if (snapshots.length) await db.balanceSnapshots.bulkPut(snapshots);
     await db.imports.add(record);
+    await db.importFiles.add(fileRow);
   });
   return record;
+}
+
+/** IDs de las importaciones que tienen su archivo original guardado. */
+export async function loadImportFileIds(): Promise<string[]> {
+  return (await bankDb().importFiles.toCollection().primaryKeys()) as string[];
+}
+
+/** Descarga el archivo original de una importación. Devuelve false si no se guardó (importaciones anteriores). */
+export async function downloadImportFile(importId: string): Promise<boolean> {
+  const row = await bankDb().importFiles.get(importId);
+  if (!row) return false;
+  const url = URL.createObjectURL(row.blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = row.fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 /** Carga todos los movimientos para los cálculos del dashboard. */

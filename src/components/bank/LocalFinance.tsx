@@ -6,7 +6,7 @@ import { ACCOUNTS, formatEur, type AccountId } from "@/lib/bank/model";
 import { bankDb, CATEGORY_LABEL, ensureSeeds, type BudgetRow, type ImportRow, type SavingsGoalRow, type TransactionRow } from "@/lib/bank/db";
 import { buildDashboard, detectInternalTransfers, isOwnTransfer, type Row } from "@/lib/bank/analytics";
 import { EMPTY_FILTER, eurosToCents, filterHistory, sortHistory, totalsOf, type HistoryFilter, type SortKey } from "@/lib/bank/history";
-import { loadRows, loadImports } from "@/lib/bank/store";
+import { downloadImportFile, loadImportFileIds, loadImports, loadRows } from "@/lib/bank/store";
 import { deleteAllLocal, deleteBudget, deleteGoal, downloadBackup, loadBudgets, loadGoals, loadTransactions, saveBudget, saveGoal, setOwnTransfer } from "@/lib/bank/manage";
 
 const PAGE = 50;
@@ -24,6 +24,7 @@ export function LocalFinance() {
   const [rows, setRows] = useState<Row[]>([]);
   const [history, setHistory] = useState<TransactionRow[]>([]);
   const [imports, setImports] = useState<ImportRow[]>([]);
+  const [importFileIds, setImportFileIds] = useState<string[]>([]);
   const [budgets, setBudgets] = useState<BudgetRow[]>([]);
   const [goals, setGoals] = useState<SavingsGoalRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -32,10 +33,11 @@ export function LocalFinance() {
   const refresh = useCallback(async () => {
     try {
       await ensureSeeds(bankDb());
-      const [r, h, i, b, g] = await Promise.all([loadRows(), loadTransactions(), loadImports(), loadBudgets(), loadGoals()]);
+      const [r, h, i, b, g, f] = await Promise.all([loadRows(), loadTransactions(), loadImports(), loadBudgets(), loadGoals(), loadImportFileIds()]);
       setRows(r);
       setHistory(h);
       setImports(i);
+      setImportFileIds(f);
       setBudgets(b);
       setGoals(g);
       setError(null);
@@ -52,6 +54,14 @@ export function LocalFinance() {
     }
     refresh().finally(() => setReady(true));
   }, [refresh]);
+
+  const downloadOriginal = async (importId: string) => {
+    try {
+      if (!(await downloadImportFile(importId))) setNotice("Ese archivo no se guardó (importación anterior a esta función).");
+    } catch {
+      setError("No se pudo leer el archivo guardado de este navegador.");
+    }
+  };
 
   const toggleTheme = () => {
     setLight((v) => {
@@ -124,7 +134,7 @@ export function LocalFinance() {
         </>
       )}
 
-      <Imports imports={imports} />
+      <Imports imports={imports} fileIds={importFileIds} onDownload={downloadOriginal} />
       <DangerZone onDone={refresh} setNotice={setNotice} setError={setError} />
     </div>
   );
@@ -454,18 +464,26 @@ function History({ history, onChange, setError }: { history: TransactionRow[]; o
   );
 }
 
-function Imports({ imports }: { imports: ImportRow[] }) {
+function Imports({ imports, fileIds, onDownload }: { imports: ImportRow[]; fileIds: string[]; onDownload: (id: string) => void }) {
   if (!imports.length) return null;
+  const withFile = new Set(fileIds);
   return (
     <section className="card p-5">
       <h2 className="mb-3 text-sm font-semibold">Importaciones</h2>
       <ul className="divide-y divide-line text-sm">
         {imports.map((i) => (
-          <li key={i.id} className="flex flex-wrap justify-between gap-2 py-2">
-            <span className="truncate">{i.fileName} <span className="text-faint">· {ACCOUNTS.find((a) => a.id === i.accountId)?.label}</span></span>
-            <span className="text-xs text-muted">
+          <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="truncate">
+              {i.fileName} <span className="text-faint">· {ACCOUNTS.find((a) => a.id === i.accountId)?.label} · {new Date(i.createdAt).toLocaleDateString("es-ES")}</span>
+            </span>
+            <span className="flex flex-wrap items-center gap-3 text-xs text-muted">
               {i.periodFrom ? `${i.periodFrom} → ${i.periodTo}` : "sin periodo"} · +{i.inserted} · {i.duplicates} duplicados · {i.invalid} inválidas
               {i.possibleDiscarded ? ` · ${i.possibleDiscarded} posibles descartados` : ""}
+              {withFile.has(i.id) ? (
+                <button type="button" className="btn text-xs" onClick={() => onDownload(i.id)}>Descargar original</button>
+              ) : (
+                <span className="text-faint">archivo no guardado (importado antes)</span>
+              )}
             </span>
           </li>
         ))}
