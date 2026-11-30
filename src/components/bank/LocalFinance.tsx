@@ -6,7 +6,7 @@ import { ACCOUNTS, formatEur, type AccountId } from "@/lib/bank/model";
 import { bankDb, CATEGORY_LABEL, ensureSeeds, type BudgetRow, type ImportRow, type SavingsGoalRow, type TransactionRow } from "@/lib/bank/db";
 import { buildDashboard, detectInternalTransfers, isOwnTransfer, type Row } from "@/lib/bank/analytics";
 import { EMPTY_FILTER, eurosToCents, filterHistory, sortHistory, totalsOf, type HistoryFilter, type SortKey } from "@/lib/bank/history";
-import { downloadImportFile, loadImportFileIds, loadImports, loadRows } from "@/lib/bank/store";
+import { attachImportFile, downloadImportFile, loadImportFileIds, loadImports, loadRows } from "@/lib/bank/store";
 import { deleteAllLocal, deleteBudget, deleteGoal, downloadBackup, loadBudgets, loadGoals, loadTransactions, saveBudget, saveGoal, setOwnTransfer } from "@/lib/bank/manage";
 
 const PAGE = 50;
@@ -60,6 +60,16 @@ export function LocalFinance() {
       if (!(await downloadImportFile(importId))) setNotice("Ese archivo no se guardó (importación anterior a esta función).");
     } catch {
       setError("No se pudo leer el archivo guardado de este navegador.");
+    }
+  };
+
+  const attachOriginal = async (importId: string, file: File) => {
+    try {
+      await attachImportFile(importId, file);
+      setNotice(`Archivo guardado: ${file.name}`);
+      await refresh();
+    } catch (e) {
+      setError(`No se pudo adjuntar el archivo: ${(e as Error).message}`);
     }
   };
 
@@ -134,7 +144,7 @@ export function LocalFinance() {
         </>
       )}
 
-      <Imports imports={imports} fileIds={importFileIds} onDownload={downloadOriginal} />
+      <Imports imports={imports} fileIds={importFileIds} onDownload={downloadOriginal} onAttach={attachOriginal} />
       <DangerZone onDone={refresh} setNotice={setNotice} setError={setError} />
     </div>
   );
@@ -464,7 +474,7 @@ function History({ history, onChange, setError }: { history: TransactionRow[]; o
   );
 }
 
-function Imports({ imports, fileIds, onDownload }: { imports: ImportRow[]; fileIds: string[]; onDownload: (id: string) => void }) {
+function Imports({ imports, fileIds, onDownload, onAttach }: { imports: ImportRow[]; fileIds: string[]; onDownload: (id: string) => void; onAttach: (id: string, file: File) => void }) {
   if (!imports.length) return null;
   const withFile = new Set(fileIds);
   return (
@@ -482,7 +492,19 @@ function Imports({ imports, fileIds, onDownload }: { imports: ImportRow[]; fileI
               {withFile.has(i.id) ? (
                 <button type="button" className="btn text-xs" onClick={() => onDownload(i.id)}>Descargar original</button>
               ) : (
-                <span className="text-faint">archivo no guardado (importado antes)</span>
+                <label className="btn cursor-pointer text-xs">
+                  Adjuntar archivo
+                  <input
+                    type="file"
+                    accept=".csv,.txt,.xlsx,.xls"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) onAttach(i.id, file);
+                    }}
+                  />
+                </label>
               )}
             </span>
           </li>

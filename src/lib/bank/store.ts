@@ -108,6 +108,14 @@ export async function loadImportFileIds(): Promise<string[]> {
   return (await bankDb().importFiles.toCollection().primaryKeys()) as string[];
 }
 
+/** Adjunta el archivo original a una importación anterior que no lo tiene guardado. */
+export async function attachImportFile(importId: string, file: File): Promise<void> {
+  const db = bankDb();
+  const record = await db.imports.get(importId);
+  if (!record) throw new Error("No existe esa importación.");
+  await db.importFiles.put({ importId, fileName: file.name, blob: file });
+}
+
 /** Descarga el archivo original de una importación. Devuelve false si no se guardó (importaciones anteriores). */
 export async function downloadImportFile(importId: string): Promise<boolean> {
   const row = await bankDb().importFiles.get(importId);
