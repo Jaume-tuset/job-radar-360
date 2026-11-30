@@ -5,6 +5,7 @@ import { ImportPanel } from "./ImportPanel";
 import { ACCOUNTS, formatEur, type AccountId } from "@/lib/bank/model";
 import { bankDb, CATEGORY_LABEL, ensureSeeds, type BudgetRow, type ImportRow, type SavingsGoalRow, type TransactionRow } from "@/lib/bank/db";
 import { buildDashboard, detectInternalTransfers, isOwnTransfer, type Row } from "@/lib/bank/analytics";
+import { EMPTY_FILTER, eurosToCents, filterHistory, sortHistory, totalsOf, type HistoryFilter, type SortKey } from "@/lib/bank/history";
 import { loadRows, loadImports } from "@/lib/bank/store";
 import { deleteAllLocal, deleteBudget, deleteGoal, downloadBackup, loadBudgets, loadGoals, loadTransactions, saveBudget, saveGoal, setOwnTransfer } from "@/lib/bank/manage";
 
@@ -313,37 +314,88 @@ function Goals({ goals, onChange, setError }: { goals: SavingsGoalRow[]; onChang
 }
 
 function History({ history, onChange, setError }: { history: TransactionRow[]; onChange: () => void; setError: (s: string | null) => void }) {
-  const [account, setAccount] = useState<"all" | AccountId>("all");
-  const [q, setQ] = useState("");
+  const [f, setF] = useState<HistoryFilter>(EMPTY_FILTER);
+  const [minText, setMinText] = useState("");
+  const [maxText, setMaxText] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("fecha");
+  const [dir, setDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const rowsAsRow = useMemo<Row[]>(() => history.map((t) => ({ id: t.id, accountId: t.accountId, date: t.date, description: t.description, amountCents: t.amountCents, category: t.category, balanceCents: t.balanceCents, transferOverride: t.transferOverride })), [history]);
   const autoSet = useMemo(() => detectInternalTransfers(rowsAsRow), [rowsAsRow]);
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return history
-      .filter((t) => account === "all" || t.accountId === account)
-      .filter((t) => !term || t.description.toLowerCase().includes(term))
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [history, account, q]);
+  const filtered = useMemo(() => sortHistory(filterHistory(history, f), sortKey, dir), [history, f, sortKey, dir]);
+  const totals = useMemo(() => totalsOf(filtered), [filtered]);
+  const perAccount = useMemo(() => ({ imagin: history.filter((t) => t.accountId === "imagin").length, n26: history.filter((t) => t.accountId === "n26").length }), [history]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
   const current = filtered.slice(page * PAGE, page * PAGE + PAGE);
 
+  const setFilter = (patch: Partial<HistoryFilter>) => {
+    setF((prev) => ({ ...prev, ...patch }));
+    setPage(0);
+  };
+  const reset = () => {
+    setF(EMPTY_FILTER);
+    setMinText("");
+    setMaxText("");
+    setPage(0);
+  };
+
+  const tabs: { id: "all" | AccountId; label: string; count: number }[] = [
+    { id: "all", label: "Todas", count: history.length },
+    ...ACCOUNTS.map((a) => ({ id: a.id, label: a.label, count: perAccount[a.id] })),
+  ];
+
   return (
     <section className="card p-5">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-sm font-semibold">Historial unificado</h2>
-        <div className="flex flex-wrap gap-2">
-          <select className="input w-auto" value={account} onChange={(e) => { setAccount(e.target.value as "all" | AccountId); setPage(0); }} aria-label="Cuenta">
-            <option value="all">Todas las cuentas</option>
-            {ACCOUNTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
-          <input className="input w-48" placeholder="Buscar concepto" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} aria-label="Buscar" />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Movimientos</h2>
+        <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label="Cuenta">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" aria-pressed={f.account === t.id} onClick={() => setFilter({ account: t.id })} className={`rounded-lg px-3 py-1 text-xs transition-colors ${f.account === t.id ? "bg-accent/15 text-accent" : "text-muted hover:text-fg"}`}>
+              {t.label} <span className="text-faint">({t.count})</span>
+            </button>
+          ))}
         </div>
       </div>
+
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <input className="input" placeholder="Buscar concepto (p. ej. Mercadona)" value={f.text} onChange={(e) => setFilter({ text: e.target.value })} aria-label="Buscar concepto" />
+        <select className="input" value={f.type} onChange={(e) => setFilter({ type: e.target.value as HistoryFilter["type"] })} aria-label="Tipo">
+          <option value="all">Gastos y cobros</option>
+          <option value="gasto">Solo gastos</option>
+          <option value="cobro">Solo cobros</option>
+        </select>
+        <div className="flex gap-2">
+          <input type="date" className="input" value={f.from} onChange={(e) => setFilter({ from: e.target.value })} aria-label="Desde" />
+          <input type="date" className="input" value={f.to} onChange={(e) => setFilter({ to: e.target.value })} aria-label="Hasta" />
+        </div>
+        <div className="flex gap-2">
+          <input className="input" inputMode="decimal" placeholder="Mín. €" value={minText} onChange={(e) => { setMinText(e.target.value); setFilter({ minCents: eurosToCents(e.target.value) }); }} aria-label="Importe mínimo" />
+          <input className="input" inputMode="decimal" placeholder="Máx. €" value={maxText} onChange={(e) => { setMaxText(e.target.value); setFilter({ maxCents: eurosToCents(e.target.value) }); }} aria-label="Importe máximo" />
+        </div>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted">Ordenar por</span>
+          <select className="input w-auto" value={sortKey} onChange={(e) => { setSortKey(e.target.value as SortKey); setPage(0); }} aria-label="Ordenar por">
+            <option value="fecha">Fecha</option>
+            <option value="importe">Importe</option>
+          </select>
+          <button type="button" className="btn text-xs" onClick={() => setDir((d) => (d === "desc" ? "asc" : "desc"))}>{dir === "desc" ? "Descendente ↓" : "Ascendente ↑"}</button>
+          <button type="button" className="btn text-xs" onClick={reset}>Limpiar filtros</button>
+        </div>
+        <div className="flex flex-wrap gap-3 text-xs tabular-nums">
+          <span>Gastos <b className="text-bad">{eur(-totals.gastosCents / 100)}</b></span>
+          <span>Cobros <b className="text-good">{eur(totals.cobrosCents / 100)}</b></span>
+          <span>Neto <b>{eur(totals.netoCents / 100)}</b></span>
+          <span className="text-muted">{totals.count} movimientos</span>
+        </div>
+      </div>
+
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-faint">
-            <tr><th className="py-2">Fecha</th><th>Cuenta</th><th>Concepto</th><th>Categoría</th><th className="text-right">Importe</th><th className="text-right">Transf. propia</th></tr>
+            <tr><th className="py-2">Fecha</th><th>Cuenta</th><th>Concepto</th><th>Categoría</th><th className="text-right">Gasto</th><th className="text-right">Cobro</th><th className="text-right">Transf. propia</th></tr>
           </thead>
           <tbody>
             {current.map((t) => {
@@ -354,7 +406,8 @@ function History({ history, onChange, setError }: { history: TransactionRow[]; o
                   <td className="text-muted">{t.accountId}</td>
                   <td className="max-w-[18rem] truncate">{t.description}</td>
                   <td className="text-muted">{CATEGORY_LABEL[t.category] ?? t.category}</td>
-                  <td className={`text-right tabular-nums ${t.amountCents < 0 ? "" : "text-good"}`}>{formatEur(t.amountCents)}</td>
+                  <td className="text-right tabular-nums text-bad">{t.amountCents < 0 ? formatEur(-t.amountCents) : ""}</td>
+                  <td className="text-right tabular-nums text-good">{t.amountCents > 0 ? formatEur(t.amountCents) : ""}</td>
                   <td className="text-right">
                     <button
                       type="button"
@@ -378,7 +431,7 @@ function History({ history, onChange, setError }: { history: TransactionRow[]; o
         </table>
       </div>
       <div className="mt-3 flex items-center justify-between text-xs text-muted">
-        <span>{filtered.length} movimientos</span>
+        <span>{filtered.length} de {history.length} movimientos</span>
         <div className="flex gap-2">
           <button className="btn text-xs" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</button>
           <span className="self-center">{page + 1} / {pages}</span>
