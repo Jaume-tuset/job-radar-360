@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { loadNews, NEWS_TOPICS, personalYoutube } from "@/lib/news";
+import { RefreshNewsButton } from "./RefreshNewsButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function Noticias({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Noticias" desc="Titulares de tus fuentes, sin anuncios. Se actualizan cada 15 minutos.">
+        <RefreshNewsButton />
         {youtube.linked ? (
           <span className="chip text-good">YouTube conectado</span>
         ) : (

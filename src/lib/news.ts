@@ -67,7 +67,9 @@ async function load(): Promise<NewsResult> {
 }
 
 /** Caché de 15 minutos: abrir la página varias veces no vuelve a pedir todos los feeds. */
-export const loadNews = unstable_cache(load, ["news-feeds"], { revalidate: 900 });
+export const loadNews = unstable_cache(load, ["news-feeds"], { revalidate: 900, tags: ["news-feeds"] });
+
+export const youtubeTag = (userId: string) => `youtube-personal:${userId}`;
 
 /**
  * Vídeos nuevos de los canales a los que estás suscrito en tu cuenta de YouTube.
@@ -91,6 +93,6 @@ export function personalYoutube(sb: SupabaseClient, userId: string): Promise<{ l
       }
     },
     ["youtube-personal", userId],
-    { revalidate: 900 },
+    { revalidate: 900, tags: [youtubeTag(userId)] },
   )();
 }
