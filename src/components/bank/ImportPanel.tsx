@@ -38,6 +38,8 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
   const [showMapping, setShowMapping] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const [step, setStep] = useState(0);
+  // Archivos pendientes de revisar (al confirmar uno, sigue el siguiente).
+  const [queue, setQueue] = useState<{ bank: AccountId; file: File }[]>([]);
 
   async function handleFile(bank: AccountId, file: File) {
     setMsg(null);
@@ -99,7 +101,14 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
     }
   }
 
+  function handleFiles(bank: AccountId, files: File[]) {
+    if (!files.length) return;
+    setQueue(files.slice(1).map((file) => ({ bank, file })));
+    handleFile(bank, files[0]);
+  }
+
   function reset() {
+    setQueue([]);
     setActive(null);
     setPreview(null);
     setStep(0);
@@ -129,7 +138,12 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
         periodTo: dates?.to ?? null,
       });
       setMsg({ ok: `Importados ${rec.inserted} movimientos de ${ACCOUNTS.find((a) => a.id === active.parserId)?.label}. ${rec.duplicates} ya estaban y no se duplicaron.` });
+      const [next, ...rest] = queue;
       reset();
+      if (next) {
+        setQueue(rest);
+        handleFile(next.bank, next.file);
+      }
       onImported();
     } catch (e) {
       setMsg({ error: `No se pudo guardar: ${(e as Error).message}` });
@@ -164,8 +178,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
               onDrop={(e) => {
                 e.preventDefault();
                 setDragOver(null);
-                const f = e.dataTransfer.files?.[0];
-                if (f) handleFile(acc.id, f);
+                handleFiles(acc.id, Array.from(e.dataTransfer.files ?? []));
               }}
               className={`group relative cursor-pointer rounded-2xl border p-5 transition-all duration-200 ${
                 isOver ? "scale-[1.01] border-accent bg-accent/10" : "border-line bg-panel hover:border-line-2 hover:bg-panel-2"
@@ -174,11 +187,11 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
               <input
                 type="file"
                 accept=".csv,.txt,.xlsx,.xls"
+                multiple
                 className="sr-only"
                 disabled={busy}
                 onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleFile(acc.id, f);
+                  handleFiles(acc.id, Array.from(e.target.files ?? []));
                   e.target.value = "";
                 }}
               />
@@ -198,6 +211,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
         })}
       </div>
 
+      {queue.length > 0 && <p className="text-xs text-muted">Quedan {queue.length} archivo(s) por revisar, en cola.</p>}
       {msg?.error && <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad transition-opacity">{msg.error}</p>}
       {msg?.ok && <p className="rounded-xl border border-good/40 bg-good/10 p-3 text-sm text-good transition-opacity">{msg.ok}</p>}
 
