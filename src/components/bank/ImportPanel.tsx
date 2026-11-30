@@ -325,6 +325,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <p className="text-sm text-muted">Se importarán <b className="text-fg">{insertCount}</b> movimientos. Los duplicados exactos se descartan.</p>
+                {insertCount === 0 && <p className="text-xs text-warn">No hay movimientos nuevos: todos ya estaban guardados.</p>}
                 <button type="button" className="btn-primary" disabled={busy || insertCount === 0} onClick={confirm}>
                   {busy ? "Guardando…" : "Confirmar importación"}
                 </button>
