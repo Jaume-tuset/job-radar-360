@@ -194,12 +194,19 @@ function BarChart({ months }: { months: ReturnType<typeof buildDashboard>["month
 }
 
 function Categories({ dash, budgets }: { dash: ReturnType<typeof buildDashboard>; budgets: BudgetRow[] }) {
-  if (!dash.categoriesThisMonth.length) return <p className="mt-4 text-sm text-muted">Sin gastos este mes.</p>;
-  const total = dash.categoriesThisMonth.reduce((s, c) => s + c.spent, 0);
+  const months = Object.keys(dash.categoriesByMonth).sort().reverse();
+  const [month, setMonth] = useState(months[0] ?? dash.currentMonth.month);
+  const list = dash.categoriesByMonth[month] ?? [];
+  const total = list.reduce((s, c) => s + c.spent, 0);
   return (
-    <ul className="mt-4 space-y-3 text-sm">
-      {dash.categoriesThisMonth.slice(0, 8).map((c) => {
-        const b = budgets.find((x) => x.category === c.category);
+    <>
+      <select className="input mt-3 w-auto text-xs" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Mes">
+        {months.map((m) => <option key={m} value={m}>{monthName(m)} {m.slice(0, 4)}</option>)}
+      </select>
+      {!list.length && <p className="mt-4 text-sm text-muted">Sin gastos en este mes.</p>}
+      <ul className="mt-4 space-y-3 text-sm">
+      {list.map((c) => {
+        const b = month === dash.currentMonth.month ? budgets.find((x) => x.category === c.category) : undefined;
         const pct = b ? Math.min(100, (c.spent / (b.monthlyLimitCents / 100)) * 100) : (c.spent / total) * 100;
         const over = b ? c.spent > b.monthlyLimitCents / 100 : false;
         return (
@@ -217,6 +224,7 @@ function Categories({ dash, budgets }: { dash: ReturnType<typeof buildDashboard>
         );
       })}
     </ul>
+    </>
   );
 }
 

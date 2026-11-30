@@ -69,6 +69,7 @@ export interface Dashboard {
   months: MonthSummary[]; // cronológico, últimos 12 meses con datos
   currentMonth: MonthSummary;
   categoriesThisMonth: { category: string; spent: number }[]; // euros, sin transferencias propias
+  categoriesByMonth: Record<string, { category: string; spent: number }[]>; // gastos por categoría de cada mes
   transfersExcluded: number; // número de patas excluidas
   averageSavingsRate: number | null;
 }
@@ -81,6 +82,7 @@ export function buildDashboard(rows: Row[], now = new Date()): Dashboard {
   const own = new Set(rows.filter((r) => isOwnTransfer(r, autoSet)).map((r) => r.id));
   const byMonth = new Map<string, { income: number; expenses: number }>();
   const cats = new Map<string, number>();
+  const catsByMonth = new Map<string, Map<string, number>>();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   for (const r of rows) {
@@ -90,7 +92,11 @@ export function buildDashboard(rows: Row[], now = new Date()): Dashboard {
     if (r.amountCents > 0) acc.income += r.amountCents;
     else acc.expenses += -r.amountCents;
     byMonth.set(m, acc);
-    if (m === curMonth && r.amountCents < 0) cats.set(r.category, (cats.get(r.category) ?? 0) + -r.amountCents);
+    if (r.amountCents < 0) {
+      const mc = catsByMonth.get(m) ?? new Map<string, number>();
+      mc.set(r.category, (mc.get(r.category) ?? 0) + -r.amountCents);
+      catsByMonth.set(m, mc);
+    }
   }
 
   const toSummary = (month: string, v: { income: number; expenses: number }): MonthSummary => ({
@@ -122,7 +128,8 @@ export function buildDashboard(rows: Row[], now = new Date()): Dashboard {
     balances,
     months,
     currentMonth,
-    categoriesThisMonth: [...cats.entries()].map(([category, c]) => ({ category, spent: c / 100 })).sort((a, b) => b.spent - a.spent),
+    categoriesThisMonth: [...(catsByMonth.get(curMonth) ?? cats).entries()].map(([category, c]) => ({ category, spent: c / 100 })).sort((a, b) => b.spent - a.spent),
+    categoriesByMonth: Object.fromEntries([...catsByMonth.entries()].map(([m, mc]) => [m, [...mc.entries()].map(([category, c]) => ({ category, spent: c / 100 })).sort((a, b) => b.spent - a.spent)])),
     transfersExcluded: own.size,
     averageSavingsRate,
   };
