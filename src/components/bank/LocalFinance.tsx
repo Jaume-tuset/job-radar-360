@@ -365,8 +365,12 @@ function History({ history, onChange, setError }: { history: TransactionRow[]; o
         </div>
       </div>
 
-      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <input className="input" placeholder="Buscar concepto (p. ej. Mercadona)" value={f.text} onChange={(e) => setFilter({ text: e.target.value })} aria-label="Buscar concepto" />
+        <select className="input" value={f.category} onChange={(e) => setFilter({ category: e.target.value })} aria-label="Categoría">
+          <option value="all">Todas las categorías</option>
+          {Object.entries(CATEGORY_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
         <select className="input" value={f.type} onChange={(e) => setFilter({ type: e.target.value as HistoryFilter["type"] })} aria-label="Tipo">
           <option value="all">Gastos y cobros</option>
           <option value="gasto">Solo gastos</option>

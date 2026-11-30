@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import { EMPTY_FILTER, eurosToCents, filterHistory, sortHistory, totalsOf } from "../history";
 
 const rows = [
-  { accountId: "imagin", date: "2026-11-25", description: "MERCADONA POLIGON", amountCents: -1830 },
-  { accountId: "imagin", date: "2026-11-24", description: "NOMINA", amountCents: 130000 },
-  { accountId: "n26", date: "2026-11-20", description: "Mercadona online", amountCents: -8831 },
-  { accountId: "n26", date: "2026-10-03", description: "Bizum", amountCents: 500 },
+  { accountId: "imagin", date: "2026-11-25", description: "MERCADONA POLIGON", amountCents: -1830, category: "supermercado" },
+  { accountId: "imagin", date: "2026-11-24", description: "NOMINA", amountCents: 130000, category: "nomina" },
+  { accountId: "n26", date: "2026-11-20", description: "Mercadona online", amountCents: -8831, category: "supermercado" },
+  { accountId: "n26", date: "2026-10-03", description: "Bizum", amountCents: 500, category: "transferencias" },
 ];
+
+test("filtra por categoría", () => {
+  assert.equal(filterHistory(rows, { ...EMPTY_FILTER, category: "supermercado" }).length, 2);
+  assert.equal(filterHistory(rows, { ...EMPTY_FILTER, category: "ocio" }).length, 0);
+});
 
 test("filtra por cuenta, texto (sin distinguir mayúsculas) y tipo", () => {
   assert.equal(filterHistory(rows, { ...EMPTY_FILTER, account: "imagin" }).length, 2);

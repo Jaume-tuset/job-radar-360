@@ -5,16 +5,18 @@ export interface HistoryFilter {
   account: "all" | AccountId;
   text: string;
   type: "all" | "gasto" | "cobro";
+  category: string | "all";
   from: string;
   to: string;
   minCents: number | null;
   maxCents: number | null;
 }
 
-export const EMPTY_FILTER: HistoryFilter = { account: "all", text: "", type: "all", from: "", to: "", minCents: null, maxCents: null };
+export const EMPTY_FILTER: HistoryFilter = { account: "all", text: "", type: "all", category: "all", from: "", to: "", minCents: null, maxCents: null };
 
 interface Movement {
   accountId: string;
+  category?: string;
   date: string;
   description: string;
   amountCents: number;
@@ -35,6 +37,7 @@ export function filterHistory<T extends Movement>(list: T[], f: HistoryFilter): 
     if (term && !t.description.toLowerCase().includes(term)) return false;
     if (f.type === "gasto" && t.amountCents >= 0) return false;
     if (f.type === "cobro" && t.amountCents <= 0) return false;
+    if (f.category !== "all" && t.category !== f.category) return false;
     if (f.from && t.date < f.from) return false;
     if (f.to && t.date > f.to) return false;
     // Los límites de importe se comparan con el valor absoluto: "más de 50 €" incluye gastos de -50 €.
